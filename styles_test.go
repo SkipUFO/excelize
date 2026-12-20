@@ -172,7 +172,7 @@ func TestSetConditionalFormat(t *testing.T) {
 	// Test creating a conditional format with a solid color data bar style
 	f := NewFile()
 	condFmts := []ConditionalFormatOptions{
-		{Type: "data_bar", BarColor: "#A9D08E", BarSolid: true, Format: intPtr(0), Criteria: "=", MinType: "min", MaxType: "max"},
+		{Type: "data_bar", BarColor: "A9D08E", BarSolid: true, Format: intPtr(0), Criteria: "=", MinType: "min", MaxType: "max"},
 	}
 	for _, ref := range []string{"A1:A2", "B1:B2"} {
 		assert.NoError(t, f.SetConditionalFormat("Sheet1", ref, condFmts))
@@ -186,7 +186,7 @@ func TestSetConditionalFormat(t *testing.T) {
 	ws, ok := f.Sheet.Load("xl/worksheets/sheet1.xml")
 	assert.True(t, ok)
 	ws.(*xlsxWorksheet).ExtLst = &xlsxExtLst{Ext: fmt.Sprintf(`<ext uri="%s"><x14:slicerList /></ext><ext uri="%s"><x14:sparklineGroups /></ext>`, ExtURISlicerListX14, ExtURISparklineGroups)}
-	assert.NoError(t, f.SetConditionalFormat("Sheet1", "A1:A2", []ConditionalFormatOptions{{Type: "data_bar", Criteria: "=", MinType: "min", MaxType: "max", BarBorderColor: "#0000FF", BarColor: "#638EC6", BarSolid: true}}))
+	assert.NoError(t, f.SetConditionalFormat("Sheet1", "A1:A2", []ConditionalFormatOptions{{Type: "data_bar", Criteria: "=", MinType: "min", MaxType: "max", BarBorderColor: "0000FF", BarColor: "638EC6", BarSolid: true}}))
 	f = NewFile()
 	// Test creating a conditional format with invalid extension list characters
 	ws, ok = f.Sheet.Load("xl/worksheets/sheet1.xml")
@@ -197,14 +197,20 @@ func TestSetConditionalFormat(t *testing.T) {
 	assert.Equal(t, ErrParameterInvalid, f.SetConditionalFormat("Sheet1", "A1:A2", []ConditionalFormatOptions{{Type: "icon_set", IconStyle: "unknown"}}))
 	// Test unsupported conditional formatting rule types
 	assert.Equal(t, ErrParameterInvalid, f.SetConditionalFormat("Sheet1", "A1", []ConditionalFormatOptions{{Type: "unsupported"}}))
+	// Test creating a conditional format with unsupported charset style sheet
+	f = NewFile()
+	f.Styles = nil
+	f.Pkg.Store(defaultXMLPathStyles, MacintoshCyrillicCharset)
+	style := 1
+	assert.EqualError(t, f.SetConditionalFormat("Sheet1", "A1", []ConditionalFormatOptions{{Type: "errors", Format: &style}}), "XML syntax error on line 1: invalid UTF-8")
 
 	t.Run("multi_conditional_formatting_rules_priority", func(t *testing.T) {
 		f := NewFile()
 		var condFmts []ConditionalFormatOptions
 		for _, color := range []string{
-			"#264B96", // Blue
-			"#F9A73E", // Yellow
-			"#006F3C", // Green
+			"264B96", // Blue
+			"F9A73E", // Yellow
+			"006F3C", // Green
 		} {
 			condFmts = append(condFmts, ConditionalFormatOptions{
 				Type:     "data_bar",
@@ -239,6 +245,15 @@ func TestSetConditionalFormat(t *testing.T) {
 		assert.Equal(t, expected, priorities)
 		assert.NoError(t, f.Close())
 	})
+	t.Run("with_invalid_style_index", func(t *testing.T) {
+		f := NewFile()
+		style, err := f.NewStyle(&Style{Font: &Font{Color: "FF0000"}})
+		assert.NoError(t, err)
+		assert.Equal(t, newInvalidStyleID(style), f.SetConditionalFormat("Sheet1", "A1:A10", []ConditionalFormatOptions{{Type: "cell", Format: &style, Criteria: "greater than", Value: "6"}}))
+		style = -1
+		assert.Equal(t, newInvalidStyleID(style), f.SetConditionalFormat("Sheet1", "A1:A10", []ConditionalFormatOptions{{Type: "cell", Format: &style, Criteria: "greater than", Value: "6"}}))
+		assert.NoError(t, f.Close())
+	})
 }
 
 func TestGetConditionalFormats(t *testing.T) {
@@ -267,10 +282,10 @@ func TestGetConditionalFormats(t *testing.T) {
 		{{Type: "average", AboveAverage: true, Format: &idx, Criteria: "="}},
 		{{Type: "duplicate", Format: &idx, Criteria: "="}},
 		{{Type: "unique", Format: &idx, Criteria: "="}},
-		{{Type: "3_color_scale", Criteria: "=", MinType: "num", MidType: "num", MaxType: "num", MinValue: "-10", MidValue: "50", MaxValue: "10", MinColor: "#FF0000", MidColor: "#00FF00", MaxColor: "#0000FF"}},
-		{{Type: "2_color_scale", Criteria: "=", MinType: "num", MaxType: "num", MinColor: "#FF0000", MaxColor: "#0000FF"}},
-		{{Type: "data_bar", Criteria: "=", MinType: "num", MaxType: "num", MinValue: "-10", MaxValue: "10", BarBorderColor: "#0000FF", BarColor: "#638EC6", BarOnly: true, BarSolid: true, StopIfTrue: true}},
-		{{Type: "data_bar", Criteria: "=", MinType: "min", MaxType: "max", BarBorderColor: "#0000FF", BarColor: "#638EC6", BarDirection: "rightToLeft", BarOnly: true, BarSolid: true, StopIfTrue: true}},
+		{{Type: "3_color_scale", Criteria: "=", MinType: "num", MidType: "num", MaxType: "num", MinValue: "-10", MidValue: "50", MaxValue: "10", MinColor: "FF0000", MidColor: "00FF00", MaxColor: "0000FF"}},
+		{{Type: "2_color_scale", Criteria: "=", MinType: "num", MaxType: "num", MinColor: "FF0000", MaxColor: "0000FF"}},
+		{{Type: "data_bar", Criteria: "=", MinType: "num", MaxType: "num", MinValue: "-10", MaxValue: "10", BarBorderColor: "0000FF", BarColor: "638EC6", BarOnly: true, BarSolid: true, StopIfTrue: true}},
+		{{Type: "data_bar", Criteria: "=", MinType: "min", MaxType: "max", BarBorderColor: "0000FF", BarColor: "638EC6", BarDirection: "rightToLeft", BarOnly: true, BarSolid: true, StopIfTrue: true}},
 		{{Type: "formula", Format: &idx, Criteria: "1"}},
 		{{Type: "blanks", Format: &idx}},
 		{{Type: "no_blanks", Format: &idx}},
@@ -290,6 +305,24 @@ func TestGetConditionalFormats(t *testing.T) {
 		assert.Equal(t, format, opts[fmt.Sprintf("%s1:%s10", col, col)])
 	}
 	assert.NoError(t, f.SaveAs(filepath.Join("test", "TestGetConditionalFormats.xlsx")))
+
+	t.Run("with_multiple_rules_in_a_range", func(t *testing.T) {
+		f := NewFile()
+		format, err := f.NewConditionalStyle(&Style{Fill: Fill{Type: "pattern", Color: []string{"FEC7CE"}, Pattern: 1}})
+		assert.NoError(t, err)
+		expected := []ConditionalFormatOptions{
+			{Type: "cell", Format: &format, Criteria: "less than", Value: "5"},
+			{Type: "cell", Format: &format, Criteria: "greater than", Value: "10"},
+		}
+		for _, format := range expected {
+			assert.NoError(t, f.SetConditionalFormat("Sheet1", "A1:A10", []ConditionalFormatOptions{format}))
+		}
+		opts, err := f.GetConditionalFormats("Sheet1")
+		assert.NoError(t, err)
+		assert.Equal(t, expected, opts["A1:A10"])
+		assert.NoError(t, f.Close())
+	})
+
 	// Test unset all conditional formats
 	f, err = OpenFile(filepath.Join("test", "TestGetConditionalFormats.xlsx"))
 	assert.NoError(t, f.AddSparkline("Sheet1", &SparklineOptions{
@@ -312,8 +345,8 @@ func TestGetConditionalFormats(t *testing.T) {
 	// Test get multiple conditional formats
 	f = NewFile()
 	expected := []ConditionalFormatOptions{
-		{Type: "data_bar", Criteria: "=", MinType: "num", MaxType: "num", MinValue: "-10", MaxValue: "10", BarBorderColor: "#0000FF", BarColor: "#638EC6", BarOnly: true, BarSolid: true, StopIfTrue: true},
-		{Type: "data_bar", Criteria: "=", MinType: "min", MaxType: "max", BarBorderColor: "#0000FF", BarColor: "#638EC6", BarDirection: "rightToLeft", BarOnly: true, BarSolid: false, StopIfTrue: true},
+		{Type: "data_bar", Criteria: "=", MinType: "num", MaxType: "num", MinValue: "-10", MaxValue: "10", BarBorderColor: "0000FF", BarColor: "638EC6", BarOnly: true, BarSolid: true, StopIfTrue: true},
+		{Type: "data_bar", Criteria: "=", MinType: "min", MaxType: "max", BarBorderColor: "0000FF", BarColor: "638EC6", BarDirection: "rightToLeft", BarOnly: true, BarSolid: false, StopIfTrue: true},
 	}
 	err = f.SetConditionalFormat("Sheet1", "A2:A1,B:B,2:2", expected)
 	assert.NoError(t, err)
@@ -334,6 +367,25 @@ func TestGetConditionalFormats(t *testing.T) {
 	ws.ExtLst = &xlsxExtLst{Ext: fmt.Sprintf(`<ext uri="%s"><x14:conditionalFormattings></ext>`, ExtURIConditionalFormattings)}
 	_, err = f.GetConditionalFormats("Sheet1")
 	assert.EqualError(t, err, "XML syntax error on line 1: element <conditionalFormattings> closed by </ext>")
+
+	t.Run("with_invalid_rules", func(t *testing.T) {
+		for _, condFmt := range []string{
+			// Test get conditional formats with cellIs rule without formula
+			`<conditionalFormatting sqref="A1"><cfRule type="cellIs" operator="equal" priority="1" dxfId="0"/></conditionalFormatting>`,
+			// Test get conditional formats with colorScale element absent rule
+			`<conditionalFormatting sqref="A1"><cfRule type="colorScale" priority="1"/></conditionalFormatting>`,
+			// Test get conditional formats with dataBar element empty rule
+			`<conditionalFormatting sqref="A1"><cfRule type="dataBar" priority="1"><dataBar></dataBar></cfRule></conditionalFormatting>`,
+			// Test get conditional formats with three colors rule but one cfvo
+			`<conditionalFormatting sqref="A1"><cfRule type="colorScale" priority="1"><colorScale><cfvo type="min"/><color rgb="FFFF0000"/><color rgb="FF00FF00"/><color rgb="FF0000FF"/></colorScale></cfRule></conditionalFormatting>`,
+		} {
+			f := NewFile()
+			f.Sheet.Delete("xl/worksheets/sheet1.xml")
+			f.Pkg.Store("xl/worksheets/sheet1.xml", fmt.Appendf(nil, `<worksheet xmlns="%s"><sheetData/>%s</worksheet>`, NameSpaceSpreadSheet.Value, condFmt))
+			_, err := f.GetConditionalFormats("Sheet1")
+			assert.NoError(t, err)
+		}
+	})
 }
 
 func TestUnsetConditionalFormat(t *testing.T) {
@@ -437,12 +489,12 @@ func TestNewStyle(t *testing.T) {
 	f = NewFile()
 	styleID, err := f.NewStyle(&Style{Font: &Font{Bold: true, Italic: true, Family: "Times New Roman", Size: 36, Color: "777777"}})
 	assert.NoError(t, err)
-	styles, err := f.stylesReader()
+	s, err := f.stylesReader()
 	assert.NoError(t, err)
-	fontID := styles.CellXfs.Xf[styleID].FontID
-	font := styles.Fonts.Font[*fontID]
+	fontID := s.CellXfs.Xf[styleID].FontID
+	font := s.Fonts.Font[*fontID]
 	assert.Contains(t, *font.Name.Val, "Times New Roman", "Stored font should contain font name")
-	assert.Equal(t, 2, styles.CellXfs.Count, "Should have 2 styles")
+	assert.Equal(t, 2, s.CellXfs.Count, "Should have 2 styles")
 	_, err = f.NewStyle(&Style{})
 	assert.NoError(t, err)
 	_, err = f.NewStyle(nil)
@@ -573,6 +625,16 @@ func TestNewStyle(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, 0, styleID)
 	})
+
+	t.Run("for_solid_fill_style_without_color", func(t *testing.T) {
+		f := NewFile()
+		expected := Style{Fill: Fill{Pattern: 1, Type: "pattern"}}
+		styleID, err := f.NewStyle(&expected)
+		assert.NoError(t, err)
+		style, err := f.GetStyle(styleID)
+		assert.NoError(t, err)
+		assert.Equal(t, expected.Fill, style.Fill)
+	})
 }
 
 func TestConditionalStyle(t *testing.T) {
@@ -631,9 +693,9 @@ func TestConditionalStyle(t *testing.T) {
 
 func TestGetDefaultFont(t *testing.T) {
 	f := NewFile()
-	s, err := f.GetDefaultFont()
+	defaultFont, err := f.GetDefaultFont()
 	assert.NoError(t, err)
-	assert.Equal(t, s, "Calibri", "Default font should be Calibri")
+	assert.Equal(t, defaultFont, "Calibri", "Default font should be Calibri")
 	// Test get default font with unsupported charset style sheet
 	f.Styles = nil
 	f.Pkg.Store(defaultXMLPathStyles, MacintoshCyrillicCharset)
@@ -644,12 +706,12 @@ func TestGetDefaultFont(t *testing.T) {
 func TestSetDefaultFont(t *testing.T) {
 	f := NewFile()
 	assert.NoError(t, f.SetDefaultFont("Arial"))
-	styles, err := f.stylesReader()
+	s, err := f.stylesReader()
 	assert.NoError(t, err)
-	s, err := f.GetDefaultFont()
+	defaultFont, err := f.GetDefaultFont()
 	assert.NoError(t, err)
-	assert.Equal(t, s, "Arial", "Default font should change to Arial")
-	assert.Equal(t, *styles.CellStyles.CellStyle[0].CustomBuiltIn, true)
+	assert.Equal(t, defaultFont, "Arial", "Default font should change to Arial")
+	assert.Equal(t, *s.CellStyles.CellStyle[0].CustomBuiltIn, true)
 	// Test set default font with unsupported charset style sheet
 	f.Styles = nil
 	f.Pkg.Store(defaultXMLPathStyles, MacintoshCyrillicCharset)
@@ -661,9 +723,9 @@ func TestStylesReader(t *testing.T) {
 	// Test read styles with unsupported charset
 	f.Styles = nil
 	f.Pkg.Store(defaultXMLPathStyles, MacintoshCyrillicCharset)
-	styles, err := f.stylesReader()
+	s, err := f.stylesReader()
 	assert.EqualError(t, err, "XML syntax error on line 1: invalid UTF-8")
-	assert.EqualValues(t, new(xlsxStyleSheet), styles)
+	assert.EqualValues(t, new(xlsxStyleSheet), s)
 }
 
 func TestThemeReader(t *testing.T) {
@@ -887,4 +949,32 @@ func TestGetStyle(t *testing.T) {
 	style, err = f.GetStyle(1)
 	assert.Nil(t, style)
 	assert.EqualError(t, err, "XML syntax error on line 1: invalid UTF-8")
+
+	t.Run("with_negative_index", func(t *testing.T) {
+		styleSheet := `<styleSheet xmlns="%s"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" %s xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs></styleSheet>`
+		for _, testCase := range []struct {
+			label string
+			attrs string
+		}{
+			{"negative fill index", `fontId="0" fillId="-1" borderId="0"`},
+			{"negative border index", `fontId="0" fillId="0" borderId="-1"`},
+			{"negative font index", `fontId="-1" fillId="0" borderId="0"`},
+		} {
+			f := NewFile()
+			f.Styles = nil
+			f.Pkg.Store(defaultXMLPathStyles, fmt.Appendf(nil, styleSheet, NameSpaceSpreadSheet.Value, testCase.attrs))
+			style, err := f.GetStyle(1)
+			assert.NoError(t, err, testCase.label)
+			assert.NotNil(t, style, testCase.label)
+			assert.NoError(t, f.Close(), testCase.label)
+		}
+	})
+	t.Run("without_fill_pattern", func(t *testing.T) {
+		f := NewFile()
+		f.Styles = nil
+		f.Pkg.Store(defaultXMLPathStyles, fmt.Appendf(nil, `<styleSheet xmlns="%s"><fills count="1"><fill><patternFill/></fill></fills><cellXfs count="1"><xf fillId="0"></xf></cellXfs></styleSheet>`, NameSpaceSpreadSheet.Value))
+		style, err := f.GetStyle(0)
+		assert.NoError(t, err)
+		assert.Zero(t, style.Fill.Pattern)
+	})
 }

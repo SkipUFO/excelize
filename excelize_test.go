@@ -303,6 +303,8 @@ func TestOpenReader(t *testing.T) {
 	}
 
 	// Test open spreadsheet with unzip size limit
+	_, err = OpenFile(filepath.Join("test", "Book1.xlsx"), Options{UnzipSizeLimit: -1})
+	assert.EqualError(t, err, newUnzipSizeLimitError(-1).Error())
 	_, err = OpenFile(filepath.Join("test", "Book1.xlsx"), Options{UnzipSizeLimit: 100})
 	assert.EqualError(t, err, newUnzipSizeLimitError(100).Error())
 
@@ -357,6 +359,11 @@ func TestOpenReader(t *testing.T) {
 		0x00, 0x00, 0x00, 0x00,
 	}))
 	assert.EqualError(t, err, zip.ErrAlgorithm.Error())
+
+	// Test open spreadsheet with invalid zip data
+	_, err = OpenReader(bytes.NewReader(make([]byte, 8)))
+	assert.Error(t, err)
+	assert.NotEqual(t, ErrWorkbookPassword, err)
 }
 
 func TestBrokenFile(t *testing.T) {
@@ -1133,8 +1140,8 @@ func TestConditionalFormat(t *testing.T) {
 				Criteria: "=",
 				MinType:  "min",
 				MaxType:  "max",
-				MinColor: "#F8696B",
-				MaxColor: "#63BE7B",
+				MinColor: "F8696B",
+				MaxColor: "63BE7B",
 			},
 		},
 	))
@@ -1147,9 +1154,9 @@ func TestConditionalFormat(t *testing.T) {
 				MinType:  "min",
 				MidType:  "percentile",
 				MaxType:  "max",
-				MinColor: "#F8696B",
-				MidColor: "#FFEB84",
-				MaxColor: "#63BE7B",
+				MinColor: "F8696B",
+				MidColor: "FFEB84",
+				MaxColor: "63BE7B",
 			},
 		},
 	))
@@ -1248,7 +1255,7 @@ func TestConditionalFormat(t *testing.T) {
 				Criteria: "=",
 				MinType:  "min",
 				MaxType:  "max",
-				BarColor: "#638EC6",
+				BarColor: "638EC6",
 			},
 		},
 	))
@@ -1291,7 +1298,7 @@ func TestConditionalFormat(t *testing.T) {
 				Criteria: "=",
 				MinType:  "min",
 				MaxType:  "max",
-				BarColor: "#638EC6",
+				BarColor: "638EC6",
 			},
 		},
 	))
@@ -1303,7 +1310,7 @@ func TestConditionalFormat(t *testing.T) {
 				Criteria: "",
 				MinType:  "min",
 				MaxType:  "max",
-				BarColor: "#638EC6",
+				BarColor: "638EC6",
 			},
 		},
 	))
@@ -1436,28 +1443,28 @@ func TestProtectSheet(t *testing.T) {
 	assert.Len(t, ws.SheetProtection.HashValue, 88)
 	assert.Equal(t, int(sheetProtectionSpinCount), ws.SheetProtection.SpinCount)
 	// Test remove sheet protection with an incorrect password
-	assert.EqualError(t, f.UnprotectSheet(sheetName, "wrongPassword"), ErrUnprotectSheetPassword.Error())
+	assert.Equal(t, f.UnprotectSheet(sheetName, "wrongPassword"), ErrUnprotectSheetPassword)
 	// Test remove sheet protection with invalid sheet name
-	assert.EqualError(t, f.UnprotectSheet("Sheet:1", "wrongPassword"), ErrSheetNameInvalid.Error())
+	assert.Equal(t, f.UnprotectSheet("Sheet:1", "wrongPassword"), ErrSheetNameInvalid)
 	// Test remove sheet protection with password verification
 	assert.NoError(t, f.UnprotectSheet(sheetName, "password"))
 	// Test protect worksheet with empty password
 	assert.NoError(t, f.ProtectSheet(sheetName, &SheetProtectionOptions{}))
 	assert.Empty(t, ws.SheetProtection.Password)
 	// Test protect worksheet with password exceeds the limit length
-	assert.EqualError(t, f.ProtectSheet(sheetName, &SheetProtectionOptions{
+	assert.Equal(t, f.ProtectSheet(sheetName, &SheetProtectionOptions{
 		AlgorithmName: "MD4",
 		Password:      strings.Repeat("s", MaxFieldLength+1),
-	}), ErrPasswordLengthInvalid.Error())
+	}), ErrPasswordLengthInvalid)
 	// Test protect worksheet with unsupported hash algorithm
-	assert.EqualError(t, f.ProtectSheet(sheetName, &SheetProtectionOptions{
+	assert.Equal(t, f.ProtectSheet(sheetName, &SheetProtectionOptions{
 		AlgorithmName: "RIPEMD-160",
 		Password:      "password",
-	}), ErrUnsupportedHashAlgorithm.Error())
+	}), ErrUnsupportedHashAlgorithm)
 	// Test protect not exists worksheet
 	assert.EqualError(t, f.ProtectSheet("SheetN", nil), "sheet SheetN does not exist")
 	// Test protect sheet with invalid sheet name
-	assert.EqualError(t, f.ProtectSheet("Sheet:1", nil), ErrSheetNameInvalid.Error())
+	assert.Equal(t, f.ProtectSheet("Sheet:1", nil), ErrSheetNameInvalid)
 	// Test get sheet protection on not exists worksheet
 	_, err = f.GetSheetProtection("SheetN")
 	assert.EqualError(t, err, "sheet SheetN does not exist")
@@ -1508,15 +1515,15 @@ func TestProtectWorkbook(t *testing.T) {
 	assert.Equal(t, int(workbookProtectionSpinCount), wb.WorkbookProtection.WorkbookSpinCount)
 
 	// Test protect workbook with password exceeds the limit length
-	assert.EqualError(t, f.ProtectWorkbook(&WorkbookProtectionOptions{
+	assert.Equal(t, f.ProtectWorkbook(&WorkbookProtectionOptions{
 		AlgorithmName: "MD4",
 		Password:      strings.Repeat("s", MaxFieldLength+1),
-	}), ErrPasswordLengthInvalid.Error())
+	}), ErrPasswordLengthInvalid)
 	// Test protect workbook with unsupported hash algorithm
-	assert.EqualError(t, f.ProtectWorkbook(&WorkbookProtectionOptions{
+	assert.Equal(t, f.ProtectWorkbook(&WorkbookProtectionOptions{
 		AlgorithmName: "RIPEMD-160",
 		Password:      "password",
-	}), ErrUnsupportedHashAlgorithm.Error())
+	}), ErrUnsupportedHashAlgorithm)
 	// Test protect workbook with unsupported charset workbook
 	f.WorkBook = nil
 	f.Pkg.Store(defaultXMLPathWorkbook, MacintoshCyrillicCharset)
@@ -1610,10 +1617,22 @@ func TestWorkSheetReader(t *testing.T) {
 	// Test on no checked worksheet
 	f = NewFile()
 	f.Sheet.Delete("xl/worksheets/sheet1.xml")
-	f.Pkg.Store("xl/worksheets/sheet1.xml", []byte(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>`))
+	f.Pkg.Store("xl/worksheets/sheet1.xml", fmt.Appendf(nil, `<worksheet xmlns="%s"><sheetData/></worksheet>`, NameSpaceSpreadSheet.Value))
 	f.checked = sync.Map{}
 	_, err = f.workSheetReader("Sheet1")
 	assert.NoError(t, err)
+
+	// Test on invalid row number
+	sheetData := `<worksheet xmlns="%s"><sheetData>%s</sheetData></worksheet>`
+	f.Sheet.Delete("xl/worksheets/sheet1.xml")
+	f.Pkg.Store("xl/worksheets/sheet1.xml", fmt.Appendf(nil, sheetData, NameSpaceSpreadSheet.Value, `<row r="-1"><c r="A1"><v>1</v></c></row>`))
+	f.checked = sync.Map{}
+	_, err = f.workSheetReader("Sheet1")
+	assert.Equal(t, newInvalidRowNumberError(-1), err)
+	f.Sheet.Delete("xl/worksheets/sheet1.xml")
+	f.Pkg.Store("xl/worksheets/sheet1.xml", fmt.Appendf(nil, sheetData, NameSpaceSpreadSheet.Value, `<row r="1048577"><c r="A1"><v>1</v></c></row>`))
+	_, err = f.workSheetReader("Sheet1")
+	assert.Equal(t, ErrMaxRows, err)
 }
 
 func TestRelsReader(t *testing.T) {
@@ -1766,7 +1785,7 @@ func fillCells(f *File, sheet string, colCount, rowCount int) error {
 }
 
 func BenchmarkOpenFile(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		f, err := OpenFile(filepath.Join("test", "Book1.xlsx"))
 		if err != nil {
 			b.Error(err)

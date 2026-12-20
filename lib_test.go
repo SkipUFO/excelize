@@ -55,6 +55,7 @@ var invalidColumns = []struct {
 	{Name: "_ ", Num: -1},
 	{Name: "_1", Num: -1},
 	{Name: "1_", Num: -1},
+	{Name: "CRPXNLSKVLJFHH", Num: -1}, // Column name corresponding to math.MaxInt64+1
 }
 
 var invalidCells = []string{"", "A", "AA", " A", "A ", "1A", "A1A", "A1 ", " A1", "1A1", "a-1", "A-1"}
@@ -291,7 +292,7 @@ func TestGetRootElement(t *testing.T) {
 	assert.Len(t, getRootElement(xml.NewDecoder(strings.NewReader(""))), 0)
 	// Test get workbook root element which all workbook XML namespace has prefix
 	f := NewFile()
-	d := f.xmlNewDecoder(bytes.NewReader([]byte(`<x:workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"></x:workbook>`)))
+	d := f.xmlNewDecoder(bytes.NewReader(fmt.Appendf(nil, `<x:workbook xmlns:r="%s" xmlns:x="%s"></x:workbook>`, SourceRelationship.Value, NameSpaceSpreadSheet.Value)))
 	assert.Len(t, getRootElement(d), 3)
 }
 
@@ -384,12 +385,12 @@ func TestReadBytes(t *testing.T) {
 }
 
 func TestUnzipToTemp(t *testing.T) {
-	assert.NoError(t, os.Setenv("TMPDIR", "test"))
-	defer func() {
-		assert.NoError(t, os.Unsetenv("TMPDIR"))
-	}()
-	assert.NoError(t, os.Chmod(os.TempDir(), 0o444))
-	f := NewFile()
+	tempDir := t.TempDir()
+	t.Cleanup(func() {
+		assert.NoError(t, os.Chmod(tempDir, 0o755))
+	})
+	assert.NoError(t, os.Chmod(tempDir, 0o444))
+	f := NewFile(Options{TmpDir: tempDir})
 	data := []byte("PK\x03\x040000000PK\x01\x0200000" +
 		"0000000000000000000\x00" +
 		"\x00\x00\x00\x00\x00000000000000PK\x01" +
@@ -410,7 +411,7 @@ func TestUnzipToTemp(t *testing.T) {
 
 	_, err = f.unzipToTemp(z.File[0])
 	require.Error(t, err)
-	assert.NoError(t, os.Chmod(os.TempDir(), 0o755))
+	assert.NoError(t, os.Chmod(tempDir, 0o755))
 
 	_, err = f.unzipToTemp(z.File[0])
 	assert.EqualError(t, err, "EOF")
@@ -421,4 +422,12 @@ func TestFloat2Frac(t *testing.T) {
 	assert.Equal(t, "1/5", floatToFraction(0.19, 1, 1))
 	assert.Equal(t, "9999/10000", strings.Trim(floatToFraction(0.9999, 10, 10), " "))
 	assert.Equal(t, "954888175898973913/351283728530932463", floatToFraction(math.E, 1, 18))
+}
+
+func TestCheckFileSize(t *testing.T) {
+	f := NewFile()
+	assert.NoError(t, f.checkFileSize(1, 1))
+	assert.EqualError(t, f.checkFileSize(UnzipSizeLimit+1, 1), newUnzipSizeLimitError(UnzipSizeLimit).Error())
+	assert.EqualError(t, f.checkFileSize(1, UnzipSizeLimit+1), newUnzipSizeLimitError(UnzipSizeLimit).Error())
+	assert.EqualError(t, f.checkFileSize(-1, 1), newUnzipSizeLimitError(UnzipSizeLimit).Error())
 }

@@ -25,8 +25,8 @@ func prepareCalcData(cellData [][]interface{}) *File {
 func TestCalcCellValue(t *testing.T) {
 	cellData := [][]interface{}{
 		{1, 4, nil, "Month", "Team", "Sales"},
-		{2, 5, nil, "Jan", "North 1", 36693},
-		{3, nil, nil, "Jan", "North 2", 22100},
+		{2, 5, nil, "Jan", "North 1", 36693, 4},
+		{3, nil, nil, "Jan", "North 2", 22100, 2},
 		{0, nil, nil, "Jan", "South 1", 53321},
 		{nil, nil, nil, "Jan", "South 2", 34440},
 		{nil, nil, nil, "Feb", "North 1", 29889},
@@ -35,52 +35,64 @@ func TestCalcCellValue(t *testing.T) {
 		{nil, nil, nil, "Feb", "South 2", 45500},
 	}
 	mathCalc := map[string]string{
-		"2^3":                   "8",
-		"1=1":                   "TRUE",
-		"1=2":                   "FALSE",
-		"1<2":                   "TRUE",
-		"3<2":                   "FALSE",
-		"1<\"-1\"":              "TRUE",
-		"\"-1\"<1":              "FALSE",
+		"------1+1":             "2",
+		"-----1+1":              "0",
+		"---1----1":             "0",
+		"---1---1":              "-2",
+		"-\"5\"":                "-5",
+		"-1*1":                  "-1",
+		"-A5":                   "0",
+		"-TRUE":                 "-1",
+		"(-1*1)=0":              "FALSE",
+		"(0-1)<0":               "TRUE",
+		"(0*-1)<=0":             "TRUE",
+		"(0*-1)<>0":             "FALSE",
+		"(0*-1)<0":              "FALSE",
+		"(0*-1)=0":              "TRUE",
+		"(0*-1)>0":              "FALSE",
+		"{1}+{2}":               "3",
+		"{1}+2":                 "3",
 		"\"-1\"<\"-2\"":         "TRUE",
-		"2<=3":                  "TRUE",
-		"2<=1":                  "FALSE",
-		"1<=\"-1\"":             "TRUE",
-		"\"-1\"<=1":             "FALSE",
 		"\"-1\"<=\"-2\"":        "TRUE",
-		"2>1":                   "TRUE",
-		"2>3":                   "FALSE",
-		"1>\"-1\"":              "FALSE",
+		"\"-1\"<=1":             "FALSE",
+		"\"-1\"<1":              "FALSE",
 		"\"-1\">-1":             "TRUE",
 		"\"-1\">\"-2\"":         "FALSE",
-		"2>=1":                  "TRUE",
-		"2>=3":                  "FALSE",
-		"1>=\"-1\"":             "FALSE",
 		"\"-1\">=-1":            "TRUE",
 		"\"-1\">=\"-2\"":        "FALSE",
-		"-----1+1":              "0",
-		"------1+1":             "2",
-		"---1---1":              "-2",
-		"---1----1":             "0",
+		"\"A\"<>\"A\"":          "FALSE",
+		"\"A\"=\"A\"":           "TRUE",
+		"0*-1":                  "0",
 		"1&2":                   "12",
-		"15%":                   "0.15",
-		"1+20%":                 "1.2",
-		"{1}+2":                 "3",
 		"1+{2}":                 "3",
-		"{1}+{2}":               "3",
+		"1+20%":                 "1.2",
+		"1<\"-1\"":              "TRUE",
+		"1<=\"-1\"":             "TRUE",
+		"1<2":                   "TRUE",
+		"1=1":                   "TRUE",
+		"1=2":                   "FALSE",
+		"1>\"-1\"":              "FALSE",
+		"1>=\"-1\"":             "FALSE",
+		"15%":                   "0.15",
+		"2^3":                   "8",
+		"2<=1":                  "FALSE",
+		"2<=3":                  "TRUE",
+		"2>=1":                  "TRUE",
+		"2>=3":                  "FALSE",
+		"2>1":                   "TRUE",
+		"2>3":                   "FALSE",
+		"3<2":                   "FALSE",
+		"A1&B1&C1":              "14",
 		"A1+(B1-C1)":            "5",
 		"A1+(C1-B1)":            "-3",
-		"A1&B1&C1":              "14",
 		"B1+C1":                 "4",
 		"C1+B1":                 "4",
 		"C1+C1":                 "0",
-		"\"A\"=\"A\"":           "TRUE",
-		"\"A\"<>\"A\"":          "FALSE",
+		"TRUE()&\"1\"":          "TRUE1",
 		"TRUE()&FALSE()":        "TRUEFALSE",
 		"TRUE()&FALSE()<>FALSE": "TRUE",
-		"TRUE()&\"1\"":          "TRUE1",
-		"TRUE<>FALSE()":         "TRUE",
 		"TRUE<>1&\"x\"":         "TRUE",
+		"TRUE<>FALSE()":         "TRUE",
 		// Engineering Functions
 		// BESSELI
 		"BESSELI(4.5,1)":    "15.3892227537359",
@@ -471,6 +483,7 @@ func TestCalcCellValue(t *testing.T) {
 		"BASE(12,2,8)":        "00001100",
 		"BASE(100000,16)":     "186A0",
 		"BASE(BASE(12,2),16)": "44C",
+		"BASE(1,2,255)":       strings.Repeat("0", 254) + "1",
 		// CEILING
 		"CEILING(22.25,0.1)":              "22.3",
 		"CEILING(22.25,0.5)":              "22.5",
@@ -679,8 +692,9 @@ func TestCalcCellValue(t *testing.T) {
 		"IMPRODUCT(\"1-i\",\"5+10i\",2)":       "30+10i",
 		"IMPRODUCT(COMPLEX(5,2),COMPLEX(0,1))": "-2+5i",
 		"IMPRODUCT(A1:C1)":                     "4",
+		"IMPRODUCT(Sheet1!A1:Sheet1!A1:A2,A2)": "4",
 		// MINVERSE
-		"MINVERSE(A1:B2)": "-0",
+		"MINVERSE(A1:B2)": "-1.66666666666667",
 		// MMULT
 		"MMULT(0,0)":         "0",
 		"MMULT(2,4)":         "8",
@@ -707,12 +721,15 @@ func TestCalcCellValue(t *testing.T) {
 		"MULTINOMIAL(\"\",3,1,2,5)":   "27720",
 		"MULTINOMIAL(MULTINOMIAL(1))": "1",
 		// _xlfn.MUNIT
-		"_xlfn.MUNIT(4)": "1",
+		"_xlfn.MUNIT(4)":     "1",
+		"_xlfn.MUNIT(255)":   "1",
+		"_xlfn.MUNIT(255.5)": "1",
 		// ODD
 		"ODD(22)":     "23",
 		"ODD(1.22)":   "3",
 		"ODD(1.22+4)": "7",
 		"ODD(0)":      "1",
+		"ODD(0.5)":    "1",
 		"ODD(-1.3)":   "-3",
 		"ODD(-10)":    "-11",
 		"ODD(-3)":     "-3",
@@ -723,10 +740,11 @@ func TestCalcCellValue(t *testing.T) {
 		"POWER(4,2)":          "16",
 		"POWER(4,POWER(1,1))": "4",
 		// PRODUCT
-		"PRODUCT(3,6)":            "18",
-		"PRODUCT(\"3\",\"6\")":    "18",
-		"PRODUCT(PRODUCT(1),3,6)": "18",
-		"PRODUCT(C1:C2)":          "1",
+		"PRODUCT(3,6)":                       "18",
+		"PRODUCT(\"3\",\"6\")":               "18",
+		"PRODUCT(PRODUCT(1),3,6)":            "18",
+		"PRODUCT(C1:C2)":                     "1",
+		"PRODUCT(Sheet1!A1:Sheet1!A1:A2,A2)": "4",
 		// QUOTIENT
 		"QUOTIENT(5,2)":             "2",
 		"QUOTIENT(4.5,3.1)":         "1",
@@ -739,6 +757,8 @@ func TestCalcCellValue(t *testing.T) {
 		"RADIANS(360)":          "6.28318530717959",
 		"RADIANS(RADIANS(360))": "0.109662271123215",
 		// ROMAN
+		"ROMAN(0)":           "",
+		"ROMAN(3.9)":         "III",
 		"ROMAN(499,0)":       "CDXCIX",
 		"ROMAN(1999,0)":      "MCMXCIX",
 		"ROMAN(1999,1)":      "MLMVLIV",
@@ -748,6 +768,7 @@ func TestCalcCellValue(t *testing.T) {
 		"ROMAN(1999,-1)":     "MCMXCIX",
 		"ROMAN(1999,5)":      "MIM",
 		"ROMAN(1999,ODD(1))": "MLMVLIV",
+		"ROMAN(3999)":        "MMMCMXCIX",
 		// ROUND
 		"ROUND(100.319,1)":       "100.3",
 		"ROUND(5.28,1)":          "5.3",
@@ -776,33 +797,40 @@ func TestCalcCellValue(t *testing.T) {
 		"ROUNDUP(-11.111,-1)":        "-20",
 		"ROUNDUP(ROUNDUP(100,1),-1)": "100",
 		// SEARCH
-		"SEARCH(\"s\",F1)":           "1",
-		"SEARCH(\"s\",F1,2)":         "5",
-		"SEARCH(\"e\",F1)":           "4",
-		"SEARCH(\"e*\",F1)":          "4",
-		"SEARCH(\"?e\",F1)":          "3",
-		"SEARCH(\"??e\",F1)":         "2",
-		"SEARCH(6,F2)":               "2",
-		"SEARCH(\"?\",\"你好world\")":  "1",
-		"SEARCH(\"?l\",\"你好world\")": "5",
-		"SEARCH(\"?+\",\"你好 1+2\")":  "4",
-		"SEARCH(\" ?+\",\"你好 1+2\")": "3",
+		"SEARCH(\"s\",F1)":                                  "1",
+		"SEARCH(\"s\",F1,2)":                                "5",
+		"SEARCH(\"e\",F1)":                                  "4",
+		"SEARCH(\"e*\",F1)":                                 "4",
+		"SEARCH(\"?e\",F1)":                                 "3",
+		"SEARCH(\"??e\",F1)":                                "2",
+		"SEARCH(6,F2)":                                      "2",
+		"SEARCH(\"?\",\"\u4F60\u597Dworld\")":               "1",
+		"SEARCH(\"?l\",\"\u4F60\u597Dworld\")":              "5",
+		"SEARCH(\"?+\",\"\u4F60\u597D 1+2\")":               "4",
+		"SEARCH(\" ?+\",\"\u4F60\u597D 1+2\")":              "3",
+		"SEARCH(\"\\?\",\"C:\\one C:\\two\",4)":             "10",
+		"SEARCH(\"\\?eports\",\"prefix C:\\reports done\")": "10",
 		// SEARCHB
-		"SEARCHB(\"s\",F1)":           "1",
-		"SEARCHB(\"s\",F1,2)":         "5",
-		"SEARCHB(\"e\",F1)":           "4",
-		"SEARCHB(\"e*\",F1)":          "4",
-		"SEARCHB(\"?e\",F1)":          "3",
-		"SEARCHB(\"??e\",F1)":         "2",
-		"SEARCHB(6,F2)":               "2",
-		"SEARCHB(\"?\",\"你好world\")":  "5",
-		"SEARCHB(\"?l\",\"你好world\")": "7",
-		"SEARCHB(\"?+\",\"你好 1+2\")":  "6",
-		"SEARCHB(\" ?+\",\"你好 1+2\")": "5",
+		"SEARCHB(\"s\",F1)":                                  "1",
+		"SEARCHB(\"s\",F1,2)":                                "5",
+		"SEARCHB(\"e\",F1)":                                  "4",
+		"SEARCHB(\"e*\",F1)":                                 "4",
+		"SEARCHB(\"?e\",F1)":                                 "3",
+		"SEARCHB(\"??e\",F1)":                                "2",
+		"SEARCHB(6,F2)":                                      "2",
+		"SEARCHB(\"?\",\"\u4F60\u597Dworld\")":               "5",
+		"SEARCHB(\"?l\",\"\u4F60\u597Dworld\")":              "7",
+		"SEARCHB(\"?+\",\"\u4F60\u597D 1+2\")":               "6",
+		"SEARCHB(\" ?+\",\"\u4F60\u597D 1+2\")":              "5",
+		"SEARCHB(\"\\?eports\",\"prefix C:\\reports done\")": "10",
 		// SEC
+		"_xlfn.SEC(_xlfn.SEC(0))":      "1.85081571768093",
 		"_xlfn.SEC(-3.14159265358979)": "-1",
+		"_xlfn.SEC(0.5)":               "1.13949392732455",
 		"_xlfn.SEC(0)":                 "1",
-		"_xlfn.SEC(_xlfn.SEC(0))":      "0.54030230586814",
+		"_xlfn.SEC(1)":                 "1.85081571768093",
+		"_xlfn.SEC(2)":                 "-2.40299796172238",
+		"_xlfn.SEC(3)":                 "-1.01010866590799",
 		// SECH
 		"_xlfn.SECH(-3.14159265358979)": "0.0862667383340547",
 		"_xlfn.SECH(0)":                 "1",
@@ -811,11 +839,12 @@ func TestCalcCellValue(t *testing.T) {
 		"SERIESSUM(1,2,3,A1:A4)": "6",
 		"SERIESSUM(1,2,3,A1:B5)": "15",
 		// SIGN
-		"SIGN(9.5)":        "1",
 		"SIGN(-9.5)":       "-1",
-		"SIGN(0)":          "0",
 		"SIGN(0.00000001)": "1",
+		"SIGN(0)":          "0",
+		"SIGN(0*-1)":       "0",
 		"SIGN(6-7)":        "-1",
+		"SIGN(9.5)":        "1",
 		"SIGN(SIGN(-1))":   "-1",
 		// SIN
 		"SIN(0.785398163)": "0.707106780905509",
@@ -894,10 +923,44 @@ func TestCalcCellValue(t *testing.T) {
 		"1+SUM(SUM(1,2*3),4)*4/3+5+(4+2)*3":  "38.6666666666667",
 		"SUM(1+ROW())":                       "2",
 		"SUM((SUM(2))+1)":                    "3",
-		"IF(2<0, 1, (4))":                    "4",
-		"IF(2>0, (1), 4)":                    "1",
-		"IF(2>0, (A1)*2.5, 4)":               "2.5",
+		"SUM(1+(ABS(A1)+A1)/2)":              "2",
+		"SUM(1+(-ABS(A1)))":                  "0",
 		"SUM({1,2,3,4,\"\"})":                "10",
+		"SUM(OR(1))":                         "1",
+		"SUM(({1,2;3,4}))":                   "10",
+		"SUM({-1,2,-3,4})":                   "2",
+		"SUM(({-1,2;-3,4}))":                 "2",
+		"SUM({10%,-20%,30%})":                "0.2",
+		"SUM(D1,C2)":                         "0",
+		"SUM(C2:F2)":                         "36693",
+		"SUM({\"5\"},C2)":                    "0",
+		"SUM({TRUE},C2)":                     "0",
+		"SUM({\"5\"},{TRUE},A2)":             "2",
+		"SUM({\"5\",TRUE,2,\"\"})":           "2",
+		"SUM(\"5\",2)":                       "7",
+		"SUM({\"5\"},\"5\")":                 "5",
+		"SUM(TRUE,1)":                        "2",
+		"SUM(INDEX(A1:B1,1))":                "5",
+		"SUM(INDEX(A1:B1,1,0))":              "5",
+		"SUM(INDEX(A1:B2,2,0))":              "7",
+		"SUM(INDEX(A1:B4,0,2))":              "9",
+		"SUM(INDEX(E1:F5,5,2))":              "34440",
+		"A1/A3":                              "0.333333333333333",
+		"SUM(A1:A2)":                         "3",
+		"SUM(Sheet1!A1:Sheet1!A2)":           "3",
+		"SUM(Sheet1!A1,A2)":                  "3",
+		"(-2-SUM(-4+A2))*5":                  "0",
+		"SUM(Sheet1!A1:Sheet1!A1:A2,A2)":     "5",
+		"SUM(A1,A2,A3)*SUM(2,3)":             "30",
+		"1+SUM(SUM(A1+A2/A3)*(2-3),2)":       "1.33333333333333",
+		"A1/A2/SUM(A1:A2:B1)":                "0.0416666666666667",
+		"A1/A2/SUM(A1:A2:B1)*A3":             "0.125",
+		"SUM(B1:D1)":                         "4",
+		"SUM(\"X\")":                         "0",
+		"SUM(INDIRECT(\"$A$1\"))":            "1",
+		"SUM(INDIRECT(\"A1:B2\"))":           "12",
+		"SUM(INDIRECT(\"A1:B2\",TRUE))":      "12",
+		"SUM(INDIRECT(\"R1C1:R2C2\",FALSE))": "12",
 		// SUMIF
 		"SUMIF(F1:F5, \"\")":             "0",
 		"SUMIF(A1:A5, \"3\")":            "3",
@@ -942,13 +1005,25 @@ func TestCalcCellValue(t *testing.T) {
 		"TANH(-2)":      "-0.964027580075817",
 		"TANH(TANH(0))": "0",
 		// TRUNC
-		"TRUNC(99.999,1)":    "99.9",
-		"TRUNC(99.999,2)":    "99.99",
-		"TRUNC(99.999)":      "99",
-		"TRUNC(99.999,-1)":   "90",
-		"TRUNC(-99.999,2)":   "-99.99",
-		"TRUNC(-99.999,-1)":  "-90",
-		"TRUNC(TRUNC(1),-1)": "0",
+		"TRUNC(99.999,1)":              "99.9",
+		"TRUNC(99.999,2)":              "99.99",
+		"TRUNC(99.999)":                "99",
+		"TRUNC(99.999,-1)":             "90",
+		"TRUNC(-99.999,2)":             "-99.99",
+		"TRUNC(-99.999,-1)":            "-90",
+		"TRUNC(TRUNC(1),-1)":           "0",
+		"TRUNC(0.29,2)":                "0.29",
+		"TRUNC(4.35,2)":                "4.35",
+		"TRUNC(1E+20)":                 "1E+20",
+		"TRUNC(-1E+20,0)":              "-1E+20",
+		"TRUNC(1E+300)":                "1E+300",
+		"TRUNC(123456789012345678,-3)": "1.23456789012345E+17",
+		"TRUNC(1.5,20)":                "1.5",
+		"TRUNC(1.5,500)":               "1.5",
+		"TRUNC(1.5,-500)":              "0",
+		"TRUNC(0)":                     "0",
+		"TRUNC(0.5)":                   "0",
+		"TRUNC(5,-5)":                  "0",
 		// Statistical Functions
 		// AVEDEV
 		"AVEDEV(1,2)":          "0.5",
@@ -1020,15 +1095,20 @@ func TestCalcCellValue(t *testing.T) {
 		"CHIDIST(40,4)":  "4.32842260712097E-08",
 		"CHIDIST(42,4)":  "1.66816329414062E-08",
 		// CHIINV
-		"CHIINV(0.5,1)":  "0.454936423119572",
-		"CHIINV(0.75,1)": "0.101531044267622",
-		"CHIINV(0.1,2)":  "4.60517018598809",
-		"CHIINV(0.8,2)":  "0.446287102628419",
-		"CHIINV(0.25,3)": "4.10834493563232",
+		"CHIINV(0.5,1)":     "0.454936423119573",
+		"CHIINV(0.5,100)":   "99.3341292359885",
+		"CHIINV(1E-10,3)":   "49.5421559275237",
+		"CHIINV(1E-10,100)": "217.714203138309",
+		"CHIINV(0.99,100)":  "70.0648949253998",
+		"CHIINV(1,3)":       "0",
+		"CHIINV(0.75,1)":    "0.101531044267622",
+		"CHIINV(0.1,2)":     "4.60517018598809",
+		"CHIINV(0.8,2)":     "0.446287102628419",
+		"CHIINV(0.25,3)":    "4.10834493563232",
 		// CHISQ.DIST
 		"CHISQ.DIST(0,2,TRUE)":        "0",
 		"CHISQ.DIST(4,1,TRUE)":        "0.954499736103642",
-		"CHISQ.DIST(1180,1180,FALSE)": "0.00821093706387967",
+		"CHISQ.DIST(1180,1180,FALSE)": "0.00821093706388407",
 		"CHISQ.DIST(2,1,FALSE)":       "0.103776874355149",
 		"CHISQ.DIST(3,2,FALSE)":       "0.111565080074215",
 		"CHISQ.DIST(2,3,FALSE)":       "0.207553748710297",
@@ -1043,16 +1123,18 @@ func TestCalcCellValue(t *testing.T) {
 		"CHISQ.DIST.RT(40,4)":  "4.32842260712097E-08",
 		"CHISQ.DIST.RT(42,4)":  "1.66816329414062E-08",
 		// CHISQ.INV
-		"CHISQ.INV(0,2)":    "0",
-		"CHISQ.INV(0.75,1)": "1.32330369693147",
-		"CHISQ.INV(0.1,2)":  "0.210721031315653",
-		"CHISQ.INV(0.8,2)":  "3.2188758248682",
-		"CHISQ.INV(0.25,3)": "1.21253290304567",
-		"CHISQ.INV(0.5,1)":  "0.454936423119573",
+		"CHISQ.INV(0,2)":                    "0",
+		"CHISQ.INV(0.75,1)":                 "1.32330369693147",
+		"CHISQ.INV(0.1,2)":                  "0.210721031315653",
+		"CHISQ.INV(0.8,2)":                  "3.2188758248682",
+		"CHISQ.INV(0.25,3)":                 "1.21253290304567",
+		"CHISQ.INV(0.5,1)":                  "0.454936423119573",
+		"CHISQ.INV(CHISQ.DIST(2,2,TRUE),2)": "2",
 		// CHISQ.INV.RT
-		"CHISQ.INV.RT(0.75,1)": "0.101531044267622",
-		"CHISQ.INV.RT(0.1,2)":  "4.60517018598809",
-		"CHISQ.INV.RT(0.8,2)":  "0.446287102628419",
+		"CHISQ.INV.RT(0.75,1)":   "0.101531044267622",
+		"CHISQ.INV.RT(0.1,2)":    "4.60517018598809",
+		"CHISQ.INV.RT(0.8,2)":    "0.446287102628419",
+		"CHISQ.INV.RT(0.5,1000)": "999.333412403381",
 		// CONFIDENCE
 		"CONFIDENCE(0.05,0.07,100)": "0.0137197479028414",
 		// CONFIDENCE.NORM
@@ -1064,16 +1146,30 @@ func TestCalcCellValue(t *testing.T) {
 		// COUNT
 		"COUNT()":                              "0",
 		"COUNT(E1:F2,\"text\",1,INT(2),\"0\")": "4",
+		"COUNT(D1,C2)":                         "0",
+		"COUNT(C2:F2)":                         "1",
+		"COUNT({\"5\"},C2)":                    "0",
+		"COUNT({TRUE},C2)":                     "0",
+		"COUNT({\"5\"},{TRUE},A2)":             "1",
+		"COUNT({\"5\",TRUE,2,\"\"})":           "1",
+		"COUNT(\"5\",2)":                       "2",
+		"COUNT({\"5\"},\"5\")":                 "1",
+		"COUNT(TRUE,1)":                        "2",
+		"COUNT(INDIRECT(\"A1\"))":              "1",
+		"COUNT(_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\",FALSE,0,0))": "1",
+		"COUNT(_xlfn.TEXTSPLIT(123,\"2\"))":                       "0",
 		// COUNTA
 		"COUNTA()":                              "0",
+		"COUNTA(\"\")":                          "1",
+		"COUNTA(1,\"\")":                        "2",
+		"COUNTA(\"\",\"\")":                     "2",
+		"COUNTA(1,\"\",2)":                      "3",
 		"COUNTA(A1:A5,B2:B5,\"text\",1,INT(2))": "8",
 		"COUNTA(COUNTA(1),MUNIT(1))":            "2",
 		"COUNTA(D1:D2)":                         "2",
 		// COUNTBLANK
-		"COUNTBLANK(MUNIT(1))": "0",
-		"COUNTBLANK(1)":        "0",
-		"COUNTBLANK(B1:C1)":    "1",
-		"COUNTBLANK(C1)":       "0",
+		"COUNTBLANK(B1:C1)": "1",
+		"COUNTBLANK(C1)":    "0",
 		// COUNTIF
 		"COUNTIF(D1:D9,\"Jan\")":     "4",
 		"COUNTIF(D1:D9,\"<>Jan\")":   "5",
@@ -1110,14 +1206,30 @@ func TestCalcCellValue(t *testing.T) {
 		// FORECAST.LINEAR
 		"FORECAST.LINEAR(7,A1:A7,B1:B7)": "4",
 		// FREQUENCY
-		"SUM(FREQUENCY(A2,B2))":       "1",
-		"SUM(FREQUENCY(A1:A5,B1:B2))": "4",
+		"SUM(FREQUENCY(A2,B2))":                            "1",
+		"SUM(FREQUENCY(A1:A5,B1:B2))":                      "4",
+		"INDEX(FREQUENCY(A1:A4,G2:G3),1,1)":                "1",
+		"INDEX(FREQUENCY(A1:A4,G2:G3),2,1)":                "3",
+		"INDEX(FREQUENCY(A1:A4,G2:G3),3,1)":                "0",
+		"INDEX(FREQUENCY(A1:B4,F2:G3),1,1)":                "0",
+		"INDEX(FREQUENCY(A1:B4,F2:G3),2,1)":                "2",
+		"INDEX(FREQUENCY(A1:B4,F2:G3),3,1)":                "1",
+		"INDEX(FREQUENCY(A1:B4,F2:G3),4,1)":                "3",
+		"INDEX(FREQUENCY(A1:B4,F2:G3),5,1)":                "0",
+		"INDEX(FREQUENCY({0,1,4,5,11,10,6},{2,4,10}),1,1)": "2",
+		"INDEX(FREQUENCY({0,1,4,5,11,10,6},{2,4,10}),2,1)": "1",
+		"INDEX(FREQUENCY({0,1,4,5,11,10,6},{2,4,10}),3,1)": "3",
+		"INDEX(FREQUENCY({0,1,4,5,11,10,6},{2,4,10}),4,1)": "1",
 		// GAMMA
 		"GAMMA(0.1)":     "9.51350769866873",
 		"GAMMA(INT(1))":  "1",
 		"GAMMA(1.5)":     "0.886226925452758",
 		"GAMMA(5.5)":     "52.3427777845535",
 		"GAMMA(\"5.5\")": "52.3427777845535",
+		"GAMMA(-0.5)":    "-3.54490770181103",
+		"GAMMA(-1.5)":    "2.36327180120735",
+		"GAMMA(-2.5)":    "-0.945308720482942",
+		"GAMMA(171)":     "7.257415615308E+306",
 		// GAMMA.DIST
 		"GAMMA.DIST(6,3,2,FALSE)": "0.112020903827694",
 		"GAMMA.DIST(6,3,2,TRUE)":  "0.576809918873156",
@@ -1125,18 +1237,28 @@ func TestCalcCellValue(t *testing.T) {
 		"GAMMADIST(6,3,2,FALSE)": "0.112020903827694",
 		"GAMMADIST(6,3,2,TRUE)":  "0.576809918873156",
 		// GAMMA.INV
+		"GAMMA.INV(0,3,2)":     "0",
 		"GAMMA.INV(0.5,3,2)":   "5.34812062744712",
 		"GAMMA.INV(0.5,0.5,1)": "0.227468211559786",
+		"GAMMA.INV(0.5,50,2)":  "99.3341292359885",
+		"GAMMA.INV(0.5,200,1)": "199.666765612466",
 		// GAMMAINV
+		"GAMMAINV(0,3,2)":     "0",
 		"GAMMAINV(0.5,3,2)":   "5.34812062744712",
 		"GAMMAINV(0.5,0.5,1)": "0.227468211559786",
+		"GAMMAINV(0.5,50,2)":  "99.3341292359885",
+		"GAMMAINV(0.5,200,1)": "199.666765612466",
 		// GAMMALN
-		"GAMMALN(4.5)":    "2.45373657084244",
-		"GAMMALN(INT(1))": "0",
+		"GAMMALN(4.5)":     "2.45373657084244",
+		"GAMMALN(INT(1))":  "0",
+		"GAMMALN(171.7)":   "710.171612940375",
+		"GAMMALN(1000000)": "12815504.5691476",
+		"GAMMALN(1E+300)":  "6.89775527898214E+302",
 		// GAMMALN.PRECISE
 		"GAMMALN.PRECISE(0.4)":  "0.796677817701784",
 		"GAMMALN.PRECISE(0.75)": "0.203280951431295",
 		"GAMMALN.PRECISE(4.5)":  "2.45373657084244",
+		"GAMMALN.PRECISE(200)":  "857.933669825857",
 		// GAUSS
 		"GAUSS(-5)":    "-0.499999713348428",
 		"GAUSS(0)":     "0",
@@ -1148,6 +1270,9 @@ func TestCalcCellValue(t *testing.T) {
 		// HARMEAN
 		"HARMEAN(2.5,3,0.5,1,3)":               "1.22950819672131",
 		"HARMEAN(\"2.5\",3,0.5,1,INT(3),\"\")": "1.22950819672131",
+		"HARMEAN(A1:A3)":                       "1.63636363636364",
+		"HARMEAN(A1:A2)":                       "1.33333333333333",
+		"HARMEAN(B1:B3)":                       "4.44444444444444",
 		// HYPGEOM.DIST
 		"HYPGEOM.DIST(0,3,3,9,TRUE)":   "0.238095238095238",
 		"HYPGEOM.DIST(1,3,3,9,TRUE)":   "0.773809523809524",
@@ -1227,6 +1352,8 @@ func TestCalcCellValue(t *testing.T) {
 		// NORMDIST
 		"NORMDIST(0.8,1,0.3,TRUE)": "0.252492537546923",
 		"NORMDIST(50,40,20,FALSE)": "0.017603266338215",
+		"NORMDIST(-10,0,1,TRUE)":   "7.61985302416059E-24",
+		"NORMDIST(-30,0,1,TRUE)":   "4.90671392714876E-198",
 		// NORM.INV
 		"NORM.INV(0.6,5,2)": "5.50669420572",
 		// NORMINV
@@ -1264,7 +1391,9 @@ func TestCalcCellValue(t *testing.T) {
 		"MAXA(INT(1))":     "1",
 		"MAXA(A1:B4,MUNIT(1),INT(0),1,E1:F2,\"\")": "36693",
 		// MAXIFS
-		"MAXIFS(F2:F4,A2:A4,\">0\")": "36693",
+		"_xlfn.MAXIFS(F2:F4,A2:A4,\">0\")": "36693",
+		// MDETERM
+		"MDETERM(A1:B2)": "-3",
 		// MEDIAN
 		"MEDIAN(A1:A5,12)":               "2",
 		"MEDIAN(A1:A5)":                  "1.5",
@@ -1287,12 +1416,13 @@ func TestCalcCellValue(t *testing.T) {
 		"MINA(INT(1))":      "1",
 		"MINA(A1:B4,MUNIT(1),INT(0),1,E1:F2,\"\")": "0",
 		// MINIFS
-		"MINIFS(F2:F4,A2:A4,\">0\")": "22100",
+		"_xlfn.MINIFS(F2:F4,A2:A4,\">0\")": "22100",
 		// PEARSON
 		"PEARSON(A1:A4,B1:B4)": "1",
 		// PERCENTILE.EXC
 		"PERCENTILE.EXC(A1:A4,0.2)": "0",
 		"PERCENTILE.EXC(A1:A4,0.6)": "2",
+		"PERCENTILE.EXC(A1:A4,0.8)": "3",
 		// PERCENTILE.INC
 		"PERCENTILE.INC(A1:A4,0.2)": "0.6",
 		// PERCENTILE
@@ -1438,6 +1568,8 @@ func TestCalcCellValue(t *testing.T) {
 		"ISERROR(A1)":          "FALSE",
 		"ISERROR(NA())":        "TRUE",
 		"ISERROR(\"#VALUE!\")": "FALSE",
+		"ISERROR((1/0))":       "TRUE",
+		"ISERROR(1/0+0)":       "TRUE",
 		// ISEVEN
 		"ISEVEN(A1)": "FALSE",
 		"ISEVEN(A2)": "TRUE",
@@ -1453,6 +1585,7 @@ func TestCalcCellValue(t *testing.T) {
 		"ISLOGICAL(\"false\")": "TRUE",
 		"ISLOGICAL(A1)":        "FALSE",
 		"ISLOGICAL(20/5)":      "FALSE",
+		"ISLOGICAL(OR(1))":     "TRUE",
 		// ISNA
 		"ISNA(A1)":   "FALSE",
 		"ISNA(NA())": "TRUE",
@@ -1462,9 +1595,25 @@ func TestCalcCellValue(t *testing.T) {
 		"ISNONTEXT(\"Excelize\")": "FALSE",
 		"ISNONTEXT(NA())":         "TRUE",
 		// ISNUMBER
-		"ISNUMBER(A1)":    "TRUE",
-		"ISNUMBER(D1)":    "FALSE",
-		"ISNUMBER(A1:B1)": "TRUE",
+		"ISNUMBER(A1)":               "TRUE",
+		"ISNUMBER(D1)":               "FALSE",
+		"ISNUMBER(A1:B1)":            "TRUE",
+		"ISNUMBER(0)":                "TRUE",
+		"ISNUMBER(1)":                "TRUE",
+		"ISNUMBER(\"1\")":            "FALSE",
+		"ISNUMBER(TRUE)":             "FALSE",
+		"ISNUMBER(FALSE)":            "FALSE",
+		"ISNUMBER(TRUE())":           "FALSE",
+		"ISNUMBER(FALSE())":          "FALSE",
+		"ISNUMBER(1=1)":              "FALSE",
+		"ISNUMBER(1=2)":              "FALSE",
+		"ISNUMBER({TRUE})":           "FALSE",
+		"ISNUMBER({FALSE})":          "FALSE",
+		"ISNUMBER(OR(1))":            "FALSE",
+		"ISNUMBER(OR(0))":            "FALSE",
+		"ISNUMBER(OR(1)*1)":          "TRUE",
+		"ISNUMBER(OR(0)*1)":          "TRUE",
+		"ISNUMBER(INDIRECT(\"A1\"))": "TRUE",
 		// ISODD
 		"ISODD(A1)": "TRUE",
 		"ISODD(A2)": "FALSE",
@@ -1474,8 +1623,10 @@ func TestCalcCellValue(t *testing.T) {
 		"ISREF(\"text\")": "FALSE",
 		"ISREF(B1*B2)":    "FALSE",
 		// ISTEXT
-		"ISTEXT(D1)": "TRUE",
-		"ISTEXT(A1)": "FALSE",
+		"ISTEXT(D1)":               "TRUE",
+		"ISTEXT(A1)":               "FALSE",
+		"ISTEXT(OR(1))":            "FALSE",
+		"ISTEXT(INDIRECT(\"E1\"))": "TRUE",
 		// N
 		"N(10)":     "10",
 		"N(\"10\")": "10",
@@ -1501,21 +1652,27 @@ func TestCalcCellValue(t *testing.T) {
 		"T(N(10))":    "",
 		// Logical Functions
 		// AND
-		"AND(0)":                  "FALSE",
-		"AND(1)":                  "TRUE",
-		"AND(1,0)":                "FALSE",
-		"AND(0,1)":                "FALSE",
-		"AND(1=1)":                "TRUE",
-		"AND(1<2)":                "TRUE",
-		"AND(1>2,2<3,2>0,3>1)":    "FALSE",
-		"AND(1=1),1=1":            "TRUE",
-		"AND(\"TRUE\",\"FALSE\")": "FALSE",
+		"AND(0)":                    "FALSE",
+		"AND(1)":                    "TRUE",
+		"AND(1,0)":                  "FALSE",
+		"AND(0,1)":                  "FALSE",
+		"AND(1=1)":                  "TRUE",
+		"AND(1<2)":                  "TRUE",
+		"AND(1>2,2<3,2>0,3>1)":      "FALSE",
+		"AND(1=1),1=1":              "TRUE",
+		"AND(\"TRUE\",\"FALSE\")":   "FALSE",
+		"AND(A1:B1)":                "TRUE",
+		"AND(C2:C5)":                "TRUE",
+		"AND({\"TRUE\",\"FALSE\"})": "FALSE",
+		"AND({1,0})":                "FALSE",
 		// FALSE
 		"FALSE()": "FALSE",
 		// IFERROR
 		"IFERROR(1/2,0)":             "0.5",
 		"IFERROR(ISERROR(),0)":       "0",
 		"IFERROR(1/0,0)":             "0",
+		"IFERROR((1/0),0)":           "0",
+		"IFERROR(1/0+0,0)":           "0",
 		"IFERROR(G1,2)":              "0",
 		"IFERROR(B2/MROUND(A2,1),0)": "2.5",
 		// IFNA
@@ -1539,6 +1696,16 @@ func TestCalcCellValue(t *testing.T) {
 		"OR(1=1,2=3)":            "TRUE",
 		"OR(\"TRUE\",\"FALSE\")": "TRUE",
 		"OR(A1:B1)":              "TRUE",
+		"OR(1,0)":                "TRUE",
+		"OR(0,1)":                "TRUE",
+		"OR(1)*1":                "1",
+		"OR(0,1)*1":              "1",
+		"OR(1,0)*1":              "1",
+		"OR(1=1,2>1)*1":          "1",
+		"OR(OR(1),FALSE)":        "TRUE",
+		"OR(OR(1),FALSE)*1":      "1",
+		"OR(A4:A4,1)":            "TRUE",
+		"OR(A4:A4,1)*1":          "1",
 		// SWITCH
 		"SWITCH(1,1,\"A\",2,\"B\",3,\"C\",\"N\")": "A",
 		"SWITCH(3,1,\"A\",2,\"B\",3,\"C\",\"N\")": "C",
@@ -1554,6 +1721,12 @@ func TestCalcCellValue(t *testing.T) {
 		"DATE(2020,10,21)":   "44125",
 		"DATE(2020,10,21)+1": "44126",
 		"DATE(1900,1,1)":     "1",
+		"DATE(1900,1,0)":     "0",
+		"DATE(1900,3,1)":     "61",
+		"DATE(108,1,2)":      "39449",
+		"DATE(0,1,1)":        "1",
+		"DATE(1899,12,31)":   "693962",
+		"DATE(9999,12,31)":   "2958465",
 		// DATEDIF
 		"DATEDIF(43101,43101,\"D\")":  "0",
 		"DATEDIF(43101,43891,\"d\")":  "790",
@@ -1609,6 +1782,9 @@ func TestCalcCellValue(t *testing.T) {
 		"EDATE(\"01/31/2020\",1)":  "43890",
 		"EDATE(\"01/29/2020\",12)": "44225",
 		"EDATE(\"6/12/2021\",-14)": "43933",
+		"EDATE(\"12/15/2023\",1)":  "45306",
+		"EDATE(\"01/15/2023\",11)": "45275",
+		"EDATE(\"06/30/2023\",8)":  "45351",
 		// EOMONTH
 		"EOMONTH(\"01/01/2021\",-1)":  "44196",
 		"EOMONTH(\"01/29/2020\",12)":  "44227",
@@ -1649,6 +1825,12 @@ func TestCalcCellValue(t *testing.T) {
 		"YEARFRAC(42005,42094,2)":                    "0.247222222222222",
 		"YEARFRAC(42005,42094,3)":                    "0.243835616438356",
 		"YEARFRAC(42005,42094,4)":                    "0.247222222222222",
+		"YEARFRAC(42094,42005)":                      "0.25",
+		"YEARFRAC(42094,42005,1)":                    "0.243835616438356",
+		"YEARFRAC(42094,42005,2)":                    "0.247222222222222",
+		"YEARFRAC(42094,42005,3)":                    "0.243835616438356",
+		"YEARFRAC(42094,42005,4)":                    "0.247222222222222",
+		"YEARFRAC(DATE(2023,3,31),DATE(2023,1,30))":  "0.166666666666667",
 		"YEARFRAC(\"01/01/2015\",\"03/31/2015\")":    "0.25",
 		"YEARFRAC(\"01/01/2015\",\"03/31/2015\",0)":  "0.25",
 		"YEARFRAC(\"01/01/2015\",\"03/31/2015\",1)":  "0.243835616438356",
@@ -1686,6 +1868,11 @@ func TestCalcCellValue(t *testing.T) {
 		"TIMEVALUE(\"01/01/2011 02:23\")": "0.0993055555555555",
 		// WEEKDAY
 		"WEEKDAY(0)":                 "7",
+		"WEEKDAY(1)":                 "1",
+		"WEEKDAY(31)":                "3",
+		"WEEKDAY(59)":                "3",
+		"WEEKDAY(60)":                "4",
+		"WEEKDAY(61)":                "5",
 		"WEEKDAY(47119)":             "2",
 		"WEEKDAY(\"12/25/2012\")":    "3",
 		"WEEKDAY(\"12/25/2012\",1)":  "3",
@@ -1712,9 +1899,21 @@ func TestCalcCellValue(t *testing.T) {
 		"WEEKNUM(\"01/01/2021\",21)": "53",
 		// Text Functions
 		// ARRAYTOTEXT
-		"ARRAYTOTEXT(A1:D2)":   "1, 4, , Month, 2, 5, , Jan",
-		"ARRAYTOTEXT(A1:D2,0)": "1, 4, , Month, 2, 5, , Jan",
-		"ARRAYTOTEXT(A1:D2,1)": "{1,4,,\"Month\";2,5,,\"Jan\"}",
+		"ARRAYTOTEXT(A1:D2)":                     "1, 4, , Month, 2, 5, , Jan",
+		"ARRAYTOTEXT(A1:D2,0)":                   "1, 4, , Month, 2, 5, , Jan",
+		"ARRAYTOTEXT(A1:D2,1)":                   "{1,4,,\"Month\";2,5,,\"Jan\"}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(,\",\"),1)": "{\"\"}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\",a..b|c,d,\",{\",\",\".\",\"|\"}),1)":  "{\"\",\"a\",\"\",\"b\",\"c\",\"d\",\"\"}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"a,, ,b,;c;;\",\",\",\";\",1),1)":       "{\"a\",\" \",\"b\";\"c\",#N/A,#N/A}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\", , ,0),1)":         "{\"a\",\"b\";\"c\",0}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\",FALSE,0,0),1)":     "{\"a\",\"b\";\"c\",0}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\",FALSE,0,FALSE),1)": "{\"a\",\"b\";\"c\",FALSE}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\",FALSE,0,NA()),1)":  "{\"a\",\"b\";\"c\",#N/A}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"a;b/c\",,{\";\",\"/\"}),1)":            "{\"a\";\"b\";\"c\"}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"OneXTwo\",\"x\",\"\",FALSE,1),1)":      "{\"One\",\"Two\"}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"OneXTwo\",\"x\"),1)":                   "{\"OneXTwo\"}",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(\"xaby\",{\"a\",\"ab\"}))":               "x, by",
+		"ARRAYTOTEXT(_xlfn.TEXTSPLIT(123,\"2\"),1)":                           "{1,3}",
 		// BAHTTEXT
 		"BAHTTEXT(-1.1)":    "\u0e25\u0e1a\u0e2b\u0e19\u0e36\u0e48\u0e07\u0e1a\u0e32\u0e17\u0e2a\u0e34\u0e1a\u0e2a\u0e15\u0e32\u0e07\u0e04\u0e4c",
 		"BAHTTEXT(0)":       "\u0e28\u0e39\u0e19\u0e22\u0e4c\u0e1a\u0e32\u0e17\u0e16\u0e49\u0e27\u0e19",
@@ -1778,39 +1977,73 @@ func TestCalcCellValue(t *testing.T) {
 		"FIXED(5123.591,-5)":      "0",
 		"FIXED(-77262.23973,-5)":  "-100,000",
 		// FIND
-		"FIND(\"T\",\"Original Text\")":   "10",
-		"FIND(\"t\",\"Original Text\")":   "13",
-		"FIND(\"i\",\"Original Text\")":   "3",
-		"FIND(\"i\",\"Original Text\",4)": "5",
-		"FIND(\"\",\"Original Text\")":    "1",
-		"FIND(\"\",\"Original Text\",2)":  "2",
-		"FIND(\"s\",\"Sales\",2)":         "5",
-		"FIND(D1:E2,\"Month\")":           "1",
+		"FIND(\"T\",\"Original Text\")":             "10",
+		"FIND(\"t\",\"Original Text\")":             "13",
+		"FIND(\"i\",\"Original Text\")":             "3",
+		"FIND(\"i\",\"Original Text\",4)":           "5",
+		"FIND(\"\",\"Original Text\")":              "1",
+		"FIND(\"\",\"Original Text\",2)":            "2",
+		"FIND(\"s\",\"Sales\",2)":                   "5",
+		"FIND(\"?\",\"a?b\")":                       "2",
+		"FIND(\"*\",\"a*b\")":                       "2",
+		"FIND(\"b?\",\"ab?c\")":                     "2",
+		"FIND(D1:E2,\"Month\")":                     "1",
+		"FIND(\"\\\",\"prefix C:\\Original Text\")": "10",
 		// FINDB
-		"FINDB(\"T\",\"Original Text\")":   "10",
-		"FINDB(\"t\",\"Original Text\")":   "13",
-		"FINDB(\"i\",\"Original Text\")":   "3",
-		"FINDB(\"i\",\"Original Text\",4)": "5",
-		"FINDB(\"\",\"Original Text\")":    "1",
-		"FINDB(\"\",\"Original Text\",2)":  "2",
-		"FINDB(\"s\",\"Sales\",2)":         "5",
+		"FINDB(\"T\",\"Original Text\")":             "10",
+		"FINDB(\"t\",\"Original Text\")":             "13",
+		"FINDB(\"i\",\"Original Text\")":             "3",
+		"FINDB(\"i\",\"Original Text\",4)":           "5",
+		"FINDB(\"\",\"Original Text\")":              "1",
+		"FINDB(\"\",\"Original Text\",2)":            "2",
+		"FINDB(\"s\",\"Sales\",2)":                   "5",
+		"FINDB(\"?\",\"a?b\")":                       "2",
+		"FINDB(\"*\",\"a*b\")":                       "2",
+		"FINDB(\"b?\",\"ab?c\")":                     "2",
+		"FINDB(\"\\\",\"prefix C:\\Original Text\")": "10",
 		// LEFT
-		"LEFT(\"Original Text\")":    "O",
-		"LEFT(\"Original Text\",4)":  "Orig",
-		"LEFT(\"Original Text\",0)":  "",
-		"LEFT(\"Original Text\",13)": "Original Text",
-		"LEFT(\"Original Text\",20)": "Original Text",
-		"LEFT(\"オリジナルテキスト\")":        "オ",
-		"LEFT(\"オリジナルテキスト\",2)":      "オリ",
-		"LEFT(\"オリジナルテキスト\",5)":      "オリジナル",
-		"LEFT(\"オリジナルテキスト\",7)":      "オリジナルテキ",
-		"LEFT(\"オリジナルテキスト\",20)":     "オリジナルテキスト",
+		"LEFT(\"Original Text\")":                                             "O",
+		"LEFT(\"Original Text\",4)":                                           "Orig",
+		"LEFT(\"Original Text\",0)":                                           "",
+		"LEFT(\"Original Text\",13)":                                          "Original Text",
+		"LEFT(\"Original Text\",20)":                                          "Original Text",
+		"LEFT(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\")":    "オ",
+		"LEFT(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",2)":  "オリ",
+		"LEFT(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",5)":  "オリジナル",
+		"LEFT(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",7)":  "オリジナルテキ",
+		"LEFT(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",20)": "オリジナルテキスト",
+		"LEFT(\"\")":                           "",
+		"LEFT(\"\U0001D7D9\U0001D7D9\")":       "\U0001D7D9",
+		"LEFT(\"\U0001D7D9\U0001D7D9\",0)":     "",
+		"LEFT(\"\U0001D7D9\U0001D7D9\",1)":     "\U0001D7D9",
+		"LEFT(\"\U0001D7D9\U0001D7D9\",2)":     "\U0001D7D9\U0001D7D9",
+		"LEFT(\"\U0001D7D9\U0001D7D9\",3)":     "\U0001D7D9\U0001D7D9",
+		"LEFT(\"\U0001D7D9\U0001D7D9\",4)":     "\U0001D7D9\U0001D7D9",
+		"LEFT(\"a\U0001D7D9\U0001D7D9\",1)":    "a",
+		"LEFT(\"a\U0001D7D9\U0001D7D9\",2)":    "a\U0001D7D9",
+		"LEFT(\"a\U0001D7D9\U0001D7D9\",3)":    "a\U0001D7D9\U0001D7D9",
+		"LEFT(\"a\U0001D7D9\U0001D7D9\",4)":    "a\U0001D7D9\U0001D7D9",
+		"LEFT(\"a\U0001D7D9\U0001D7D9\",2.9)":  "a\U0001D7D9",
+		"LEFT(\"a\U0001D7D9\U0001D7D9\",1e20)": "a\U0001D7D9\U0001D7D9",
 		// LEFTB
-		"LEFTB(\"Original Text\")":    "O",
-		"LEFTB(\"Original Text\",4)":  "Orig",
-		"LEFTB(\"Original Text\",0)":  "",
-		"LEFTB(\"Original Text\",13)": "Original Text",
-		"LEFTB(\"Original Text\",20)": "Original Text",
+		"LEFTB(\"Original Text\")":              "O",
+		"LEFTB(\"Original Text\",4)":            "Orig",
+		"LEFTB(\"Original Text\",0)":            "",
+		"LEFTB(\"Original Text\",13)":           "Original Text",
+		"LEFTB(\"Original Text\",20)":           "Original Text",
+		"LEFTB(\"\")":                           "",
+		"LEFTB(\"\U0001D7D9\U0001D7D9\")":       "\U0001D7D9",
+		"LEFTB(\"\U0001D7D9\U0001D7D9\",0)":     "",
+		"LEFTB(\"\U0001D7D9\U0001D7D9\",1)":     "\U0001D7D9",
+		"LEFTB(\"\U0001D7D9\U0001D7D9\",2)":     "\U0001D7D9\U0001D7D9",
+		"LEFTB(\"\U0001D7D9\U0001D7D9\",3)":     "\U0001D7D9\U0001D7D9",
+		"LEFTB(\"\U0001D7D9\U0001D7D9\",4)":     "\U0001D7D9\U0001D7D9",
+		"LEFTB(\"a\U0001D7D9\U0001D7D9\",1)":    "a",
+		"LEFTB(\"a\U0001D7D9\U0001D7D9\",2)":    "a\U0001D7D9",
+		"LEFTB(\"a\U0001D7D9\U0001D7D9\",3)":    "a\U0001D7D9\U0001D7D9",
+		"LEFTB(\"a\U0001D7D9\U0001D7D9\",4)":    "a\U0001D7D9\U0001D7D9",
+		"LEFTB(\"a\U0001D7D9\U0001D7D9\",2.9)":  "a\U0001D7D9",
+		"LEFTB(\"a\U0001D7D9\U0001D7D9\",1e20)": "a\U0001D7D9\U0001D7D9",
 		// LEN
 		"LEN(\"\")":              "0",
 		"LEN(D1)":                "5",
@@ -1829,21 +2062,21 @@ func TestCalcCellValue(t *testing.T) {
 		"LOWER(\"Test\")":     "test",
 		"LOWER(\"TEST 123\")": "test 123",
 		// MID
-		"MID(\"Original Text\",7,1)": "a",
-		"MID(\"Original Text\",4,7)": "ginal T",
-		"MID(\"255 years\",3,1)":     "5",
-		"MID(\"text\",3,6)":          "xt",
-		"MID(\"text\",6,0)":          "",
-		"MID(\"你好World\",5,1)":       "r",
+		"MID(\"Original Text\",7,1)":     "a",
+		"MID(\"Original Text\",4,7)":     "ginal T",
+		"MID(\"255 years\",3,1)":         "5",
+		"MID(\"text\",3,6)":              "xt",
+		"MID(\"text\",6,0)":              "",
+		"MID(\"\u4F60\u597DWorld\",5,1)": "r",
 		"MID(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",6,4)": "\u30C6\u30AD\u30B9\u30C8",
 		"MID(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",3,5)": "\u30B8\u30CA\u30EB\u30C6\u30AD",
 		// MIDB
-		"MIDB(\"Original Text\",7,1)": "a",
-		"MIDB(\"Original Text\",4,7)": "ginal T",
-		"MIDB(\"255 years\",3,1)":     "5",
-		"MIDB(\"text\",3,6)":          "xt",
-		"MIDB(\"text\",6,0)":          "",
-		"MIDB(\"你好World\",5,1)":       "W",
+		"MIDB(\"Original Text\",7,1)":     "a",
+		"MIDB(\"Original Text\",4,7)":     "ginal T",
+		"MIDB(\"255 years\",3,1)":         "5",
+		"MIDB(\"text\",3,6)":              "xt",
+		"MIDB(\"text\",6,0)":              "",
+		"MIDB(\"\u4F60\u597DWorld\",5,1)": "W",
 		"MIDB(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",6,4)": "\u30B8\u30CA",
 		"MIDB(\"\u30AA\u30EA\u30B8\u30CA\u30EB\u30C6\u30AD\u30B9\u30C8\",3,5)": "\u30EA\u30B8\xe3",
 		// PROPER
@@ -1862,9 +2095,12 @@ func TestCalcCellValue(t *testing.T) {
 		"REPLACEB(\"text\",5,0,\" and char\")":         "text and char",
 		"REPLACEB(\"text\",1,20,\"char and \")":        "char and ",
 		// REPT
-		"REPT(\"*\",0)":  "",
-		"REPT(\"*\",1)":  "*",
-		"REPT(\"**\",2)": "****",
+		"REPT(\"*\",0)":              "",
+		"REPT(\"*\",1)":              "*",
+		"REPT(\"*\",3.9)":            "***",
+		"REPT(\"*\",32767)":          strings.Repeat("*", TotalCellChars),
+		"REPT(\"\",32768)":           "",
+		"REPT(\"\U0001F600\",16383)": strings.Repeat("\U0001F600", 16383),
 		// RIGHT
 		"RIGHT(\"Original Text\")":    "t",
 		"RIGHT(\"Original Text\",4)":  "Text",
@@ -1876,18 +2112,47 @@ func TestCalcCellValue(t *testing.T) {
 		"RIGHT(\"オリジナルテキスト\",4)":      "テキスト",
 		"RIGHT(\"オリジナルテキスト\",7)":      "ジナルテキスト",
 		"RIGHT(\"オリジナルテキスト\",20)":     "オリジナルテキスト",
+		"RIGHT(\"\")":                           "",
+		"RIGHT(\"\U0001D7D9\U0001D7D9\")":       "\U0001D7D9",
+		"RIGHT(\"\U0001D7D9\U0001D7D9\",0)":     "",
+		"RIGHT(\"\U0001D7D9\U0001D7D9\",1)":     "\U0001D7D9",
+		"RIGHT(\"\U0001D7D9\U0001D7D9\",2)":     "\U0001D7D9\U0001D7D9",
+		"RIGHT(\"\U0001D7D9\U0001D7D9\",3)":     "\U0001D7D9\U0001D7D9",
+		"RIGHT(\"\U0001D7D9\U0001D7D9\",4)":     "\U0001D7D9\U0001D7D9",
+		"RIGHT(\"a\U0001D7D9\U0001D7D9\",1)":    "\U0001D7D9",
+		"RIGHT(\"a\U0001D7D9\U0001D7D9\",2)":    "\U0001D7D9\U0001D7D9",
+		"RIGHT(\"a\U0001D7D9\U0001D7D9\",3)":    "a\U0001D7D9\U0001D7D9",
+		"RIGHT(\"a\U0001D7D9\U0001D7D9\",4)":    "a\U0001D7D9\U0001D7D9",
+		"RIGHT(\"a\U0001D7D9\U0001D7D9\",2.9)":  "\U0001D7D9\U0001D7D9",
+		"RIGHT(\"a\U0001D7D9\U0001D7D9\",1e20)": "a\U0001D7D9\U0001D7D9",
 		// RIGHTB
-		"RIGHTB(\"Original Text\")":    "t",
-		"RIGHTB(\"Original Text\",4)":  "Text",
-		"RIGHTB(\"Original Text\",0)":  "",
-		"RIGHTB(\"Original Text\",13)": "Original Text",
-		"RIGHTB(\"Original Text\",20)": "Original Text",
+		"RIGHTB(\"Original Text\")":              "t",
+		"RIGHTB(\"Original Text\",4)":            "Text",
+		"RIGHTB(\"Original Text\",0)":            "",
+		"RIGHTB(\"Original Text\",13)":           "Original Text",
+		"RIGHTB(\"Original Text\",20)":           "Original Text",
+		"RIGHTB(\"\")":                           "",
+		"RIGHTB(\"\U0001D7D9\U0001D7D9\")":       "\U0001D7D9",
+		"RIGHTB(\"\U0001D7D9\U0001D7D9\",0)":     "",
+		"RIGHTB(\"\U0001D7D9\U0001D7D9\",1)":     "\U0001D7D9",
+		"RIGHTB(\"\U0001D7D9\U0001D7D9\",2)":     "\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"\U0001D7D9\U0001D7D9\",3)":     "\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"\U0001D7D9\U0001D7D9\",4)":     "\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"a\U0001D7D9\U0001D7D9\",1)":    "\U0001D7D9",
+		"RIGHTB(\"a\U0001D7D9\U0001D7D9\",2)":    "\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"a\U0001D7D9\U0001D7D9\",3)":    "a\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"a\U0001D7D9\U0001D7D9\",4)":    "a\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"a\U0001D7D9\U0001D7D9\",2.9)":  "\U0001D7D9\U0001D7D9",
+		"RIGHTB(\"a\U0001D7D9\U0001D7D9\",1e20)": "a\U0001D7D9\U0001D7D9",
 		// SUBSTITUTE
 		"SUBSTITUTE(\"abab\",\"a\",\"X\")":                      "XbXb",
 		"SUBSTITUTE(\"abab\",\"a\",\"X\",2)":                    "abXb",
 		"SUBSTITUTE(\"abab\",\"x\",\"X\",2)":                    "abab",
 		"SUBSTITUTE(\"John is 5 years old\",\"John\",\"Jack\")": "Jack is 5 years old",
 		"SUBSTITUTE(\"John is 5 years old\",\"5\",\"6\")":       "John is 6 years old",
+		"SUBSTITUTE(\"ab\",\"\",\"c\")":                         "ab",
+		"SUBSTITUTE(\"ab\",\"\",\"c\",1)":                       "ab",
+		"SUBSTITUTE(REPT(\"x\",32767),\"x\",\"x\")":             strings.Repeat("x", TotalCellChars),
 		// TEXT
 		"TEXT(\"07/07/2015\",\"mm/dd/yyyy\")":        "07/07/2015",
 		"TEXT(42192,\"mm/dd/yyyy\")":                 "07/07/2015",
@@ -1932,24 +2197,39 @@ func TestCalcCellValue(t *testing.T) {
 		"TEXTJOIN(\",\",FALSE,A1:C2)":   "1,4,,2,5,",
 		"TEXTJOIN(\",\",TRUE,A1:C2)":    "1,4,2,5",
 		"TEXTJOIN(\",\",TRUE,MUNIT(2))": "1,0,0,1",
+		"TEXTJOIN(\"|\",FALSE,_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\",FALSE,0,\"*\"))": "a|b|c|*",
+		"TEXTJOIN(\"|\",TRUE,_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\",FALSE,0,))":       "a|b|c",
+		// _xlfn.TEXTSPLIT
+		"_xlfn.TEXTSPLIT(\"a,b\",\",\")": "a",
 		// TRIM
-		"TRIM(\" trim text \")": "trim text",
-		"TRIM(0)":               "0",
+		"TRIM(\" trim text \")":   "trim text",
+		"TRIM(0)":                 "0",
+		"TRIM(\"  a   b  \")":     "a b",
+		"TRIM(\"\u00a0a\u00a0\")": "\u00a0a\u00a0",
+		"TRIM(\"\ta\t\")":         "\ta\t",
 		// UNICHAR
-		"UNICHAR(65)": "A",
-		"UNICHAR(97)": "a",
-		"UNICHAR(63)": "?",
-		"UNICHAR(51)": "3",
+		"UNICHAR(65)":      "A",
+		"UNICHAR(97)":      "a",
+		"UNICHAR(63)":      "?",
+		"UNICHAR(51)":      "3",
+		"UNICHAR(55295)":   "\uD7FF",
+		"UNICHAR(57344)":   "\uE000",
+		"UNICHAR(128512)":  "\U0001F600",
+		"UNICHAR(1114111)": "\U0010FFFF",
 		// UNICODE
-		"UNICODE(\"Alpha\")": "65",
-		"UNICODE(\"alpha\")": "97",
-		"UNICODE(\"?\")":     "63",
-		"UNICODE(\"3\")":     "51",
+		"UNICODE(\"Alpha\")":       "65",
+		"UNICODE(\"alpha\")":       "97",
+		"UNICODE(\"?\")":           "63",
+		"UNICODE(\"3\")":           "51",
+		"UNICODE(\"\u00E9\")":      "233",
+		"UNICODE(\"\u2603\")":      "9731",
+		"UNICODE(\"\U0001F600x\")": "128512",
+		"UNICODE(UNICHAR(128512))": "128512",
 		// UNIQUE
-		"TEXTJOIN(\",\", TRUE, UNIQUE(D2:D9))":               "Jan,Feb",
-		"TEXTJOIN(\",\", TRUE, UNIQUE(D2:D9, FALSE, FALSE))": "Jan,Feb",
-		"TEXTJOIN(\",\", TRUE, UNIQUE(E2:E9, FALSE, FALSE))": "North 1,North 2,South 1,South 2",
-		"TEXTJOIN(\",\", TRUE, UNIQUE(D2:D9, FALSE, TRUE))":  "",
+		"TEXTJOIN(\",\",TRUE,UNIQUE(D2:D9))":               "Jan,Feb",
+		"TEXTJOIN(\",\",TRUE,UNIQUE(D2:D9, FALSE, FALSE))": "Jan,Feb",
+		"TEXTJOIN(\",\",TRUE,UNIQUE(E2:E9, FALSE, FALSE))": "North 1,North 2,South 1,South 2",
+		"TEXTJOIN(\",\",TRUE,UNIQUE(D2:D9, FALSE, TRUE))":  "",
 		// UPPER
 		"UPPER(\"test\")":     "TEST",
 		"UPPER(\"TEST\")":     "TEST",
@@ -1962,6 +2242,11 @@ func TestCalcCellValue(t *testing.T) {
 		"VALUE(\"20%\")":                 "0.2",
 		"VALUE(\"12:00:00\")":            "0.5",
 		"VALUE(\"01/02/2006 15:04:05\")": "38719.6278356481",
+		"VALUE(B3)":                      "0",
+		"VALUE(B3)*2":                    "0",
+		"VALUE(B3)+5":                    "5",
+		"VALUE(B3)<>1":                   "TRUE",
+		"VALUE(B3:B3)":                   "0",
 		// VALUETOTEXT
 		"VALUETOTEXT(A1)":   "1",
 		"VALUETOTEXT(A1,0)": "1",
@@ -1971,17 +2256,28 @@ func TestCalcCellValue(t *testing.T) {
 		"VALUETOTEXT(D1,1)": "\"Month\"",
 		// Conditional Functions
 		// IF
-		"IF(1=1)":                                   "TRUE",
-		"IF(1<>1)":                                  "FALSE",
-		"IF(5<0, \"negative\", \"positive\")":       "positive",
-		"IF(-2<0, \"negative\", \"positive\")":      "negative",
-		"IF(1=1, \"equal\", \"notequal\")":          "equal",
-		"IF(1<>1, \"equal\", \"notequal\")":         "notequal",
-		"IF(\"A\"=\"A\", \"equal\", \"notequal\")":  "equal",
-		"IF(\"A\"<>\"A\", \"equal\", \"notequal\")": "notequal",
-		"IF(FALSE,0,ROUND(4/2,0))":                  "2",
-		"IF(TRUE,ROUND(4/2,0),0)":                   "2",
-		"IF(A4>0.4,\"TRUE\",\"FALSE\")":             "FALSE",
+		"SUM(1+IF(,2,3))":                         "4",
+		"A1-IF(FALSE,1,C1)":                       "1",
+		"IF(TRUE,C1,1)":                           "",
+		"IF(1=1)":                                 "TRUE",
+		"IF(1<>1)":                                "FALSE",
+		"IF(5<0,\"negative\",\"positive\")":       "positive",
+		"IF(-2<0,\"negative\",\"positive\")":      "negative",
+		"IF(1=1,\"equal\",\"notequal\")":          "equal",
+		"IF(1<>1,\"equal\",\"notequal\")":         "notequal",
+		"IF(\"A\"=\"A\",\"equal\",\"notequal\")":  "equal",
+		"IF(\"A\"<>\"A\",\"equal\",\"notequal\")": "notequal",
+		"IF(FALSE,0,ROUND(4/2,0))":                "2",
+		"IF(TRUE,ROUND(4/2,0),0)":                 "2",
+		"IF(A4>0.4,\"TRUE\",\"FALSE\")":           "FALSE",
+		"IF(A1=0,0,1+(SUM(ABS(A1))))":             "2",
+		"IF(C1=0,0,A1/C1+B1/C1)":                  "0",
+		"IF(2<0,1,(4))":                           "4",
+		"IF(2>0,(1),4)":                           "1",
+		"IF(2>0,(A1)*2.5,4)":                      "2.5",
+		"IF(VALUE(B3)=1,0,1)":                     "1",
+		"IF(1=2,1)":                               "FALSE",
+		"IF(1=2,1,IF(1=2,1))*2":                   "0",
 		// Excel Lookup and Reference Functions
 		// ADDRESS
 		"ADDRESS(1,1,1,TRUE)":            "$A$1",
@@ -2023,44 +2319,69 @@ func TestCalcCellValue(t *testing.T) {
 		"COLUMNS(E5:B1)":                "4",
 		"COLUMNS(EM38:HZ81)":            "92",
 		// HLOOKUP
-		"HLOOKUP(D2,D2:D8,1,FALSE)":          "Jan",
-		"HLOOKUP(F3,F3:F8,3,FALSE)":          "34440",
-		"HLOOKUP(INT(F3),F3:F8,3,FALSE)":     "34440",
-		"HLOOKUP(MUNIT(1),MUNIT(1),1,FALSE)": "1",
+		"HLOOKUP(\"*\\\",{\"price$tail\",\"folder\\\";88,110},2,FALSE)": "110",
+		"HLOOKUP(\"001\",{\"46027-001\",\"001\";22,77},2,FALSE)":        "77",
+		"HLOOKUP(\"46027*\",{\"46027-001\";22},2,FALSE)":                "22",
+		"HLOOKUP(\"C:\\?eports\",{\"C:\\reports\";99},2,FALSE)":         "99",
+		"HLOOKUP(\"C:\\*\",{\"C:\\reports\";99},2,FALSE)":               "99",
+		"HLOOKUP(D2,D2:D8,1,FALSE)":                                     "Jan",
+		"HLOOKUP(F3,F3:F8,3,FALSE)":                                     "34440",
+		"HLOOKUP(INT(F3),F3:F8,3,FALSE)":                                "34440",
+		"HLOOKUP(MUNIT(1),MUNIT(1),1,FALSE)":                            "1",
 		// HYPERLINK
 		"HYPERLINK(\"https://github.com/xuri/excelize\")":              "https://github.com/xuri/excelize",
 		"HYPERLINK(\"https://github.com/xuri/excelize\",\"Excelize\")": "Excelize",
 		// VLOOKUP
-		"VLOOKUP(D2,D:D,1,FALSE)":            "Jan",
-		"VLOOKUP(D2,D1:D10,1)":               "Jan",
-		"VLOOKUP(D2,D1:D11,1)":               "Feb",
-		"VLOOKUP(D2,D1:D10,1,FALSE)":         "Jan",
-		"VLOOKUP(INT(36693),F2:F2,1,FALSE)":  "36693",
-		"VLOOKUP(INT(F2),F3:F9,1)":           "32080",
-		"VLOOKUP(INT(F2),F3:F9,1,TRUE)":      "32080",
-		"VLOOKUP(MUNIT(3),MUNIT(3),1)":       "0",
+		"VLOOKUP(\"???\",{\"46027-001\",22;\"001\",77},2,FALSE)":             "77",
+		"VLOOKUP(\"?6027-001\",{\"45665-003\",11;\"46027-001\",22},2,FALSE)": "22",
+		"VLOOKUP(\"*-001\",{\"45665-003\",11;\"46027-001\",22},2,FALSE)":     "22",
+		"VLOOKUP(\"*\",{\"45665-003\",11;\"46027-001\",22},2,FALSE)":         "11",
+		"VLOOKUP(\"*\\\",{\"price$tail\",88;\"folder\\\",110},2,FALSE)":      "110",
+		"VLOOKUP(\"001\",{\"46027-001\",22;\"001\",77},2,FALSE)":             "77",
+		"VLOOKUP(\"46027-00?\",{\"46027-001\",22},2,FALSE)":                  "22",
+		"VLOOKUP(\"46027*\",{\"45665-003\",11;\"46027-001\",22},2,FALSE)":    "22",
+		"VLOOKUP(\"C:\\?eports\",{\"C:\\reports\",99},2,FALSE)":              "99",
+		"VLOOKUP(\"C:\\*\",{\"C:\\reports\",99},2,FALSE)":                    "99",
+		"VLOOKUP(\"C:\\reports\",{\"C:\\reports\",99},2,FALSE)":              "99",
+		"VLOOKUP(\"mixed\",{\"MiXeD\",66},2,FALSE)":                          "66",
 		"VLOOKUP(A1,A3:B5,1)":                "0",
 		"VLOOKUP(A1:A2,A1:A1,1)":             "1",
+		"VLOOKUP(D2,D:D,1,FALSE)":            "Jan",
+		"VLOOKUP(D2,D1:D10,1,FALSE)":         "Jan",
+		"VLOOKUP(D2,D1:D10,1)":               "Jan",
+		"VLOOKUP(D2,D1:D11,1)":               "Feb",
+		"VLOOKUP(INT(36693),F2:F2,1,FALSE)":  "36693",
+		"VLOOKUP(INT(F2),F3:F9,1,TRUE)":      "32080",
+		"VLOOKUP(INT(F2),F3:F9,1)":           "32080",
 		"VLOOKUP(MUNIT(1),MUNIT(1),1,FALSE)": "1",
+		"VLOOKUP(MUNIT(3),MUNIT(3),1)":       "0",
+		// XLOOKUP
+		"XLOOKUP(\"-001\",{\"46027-001\";\"001\"},{22;77},\"NF\",2)":       "NF",
+		"XLOOKUP(\"*\\\",{\"price$tail\";\"folder\\\"},{88;110},\"NF\",2)": "110",
+		"XLOOKUP(\"*\\\",{\"price$tail\"},{88},\"NF\",2)":                  "NF",
+		"XLOOKUP(\"001\",{\"46027-001\";\"001\"},{22;77},\"NF\",2)":        "77",
+		"XLOOKUP(\"C:\\?eports\",{\"C:\\reports\"},{99},\"NF\",2)":         "99",
+		"XLOOKUP(\"C:\\*\",{\"C:\\reports\"},{99},\"NF\",2)":               "99",
 		// INDEX
-		"INDEX(0,0,0)":          "0",
-		"INDEX(A1,0,0)":         "1",
-		"INDEX(A1:A1,0,0)":      "1",
-		"SUM(INDEX(A1:B1,1))":   "5",
-		"SUM(INDEX(A1:B1,1,0))": "5",
-		"SUM(INDEX(A1:B2,2,0))": "7",
-		"SUM(INDEX(A1:B4,0,2))": "9",
-		"SUM(INDEX(E1:F5,5,2))": "34440",
+		"INDEX(0,0,0)":               "0",
+		"INDEX(A1,0,0)":              "1",
+		"INDEX(A1:A1,0,0)":           "1",
+		"INDEX(MINVERSE(A1:B2),1,1)": "-1.66666666666667",
+		"INDEX(MINVERSE(A1:B2),1,2)": "1.33333333333333",
+		"INDEX(MINVERSE(A1:B2),2,1)": "0.666666666666667",
+		"INDEX(MINVERSE(A1:B2),2,2)": "-0.333333333333333",
 		// INDIRECT
-		"INDIRECT(\"E1\")":                   "Team",
-		"INDIRECT(\"E\"&1)":                  "Team",
-		"INDIRECT(\"E\"&ROW())":              "Team",
-		"INDIRECT(\"E\"&ROW(),TRUE)":         "Team",
-		"INDIRECT(\"R1C5\",FALSE)":           "Team",
-		"INDIRECT(\"R\"&1&\"C\"&5,FALSE)":    "Team",
-		"SUM(INDIRECT(\"A1:B2\"))":           "12",
-		"SUM(INDIRECT(\"A1:B2\",TRUE))":      "12",
-		"SUM(INDIRECT(\"R1C1:R2C2\",FALSE))": "12",
+		"INDIRECT(\"E1\")":                "Team",
+		"INDIRECT(\"E\"&1)":               "Team",
+		"INDIRECT(\"E\"&ROW())":           "Team",
+		"INDIRECT(\"E\"&ROW(),TRUE)":      "Team",
+		"INDIRECT(\"R1C5\",FALSE)":        "Team",
+		"INDIRECT(\"R\"&1&\"C\"&5,FALSE)": "Team",
+		"INDIRECT(\"$A$1\")":              "1",
+		"INDIRECT(\"A1\")":                "1",
+		"INDIRECT(\"A1:A1\")":             "1",
+		"INDIRECT(\"R2C2\",FALSE)":        "5",
+		"INDIRECT(\"R1C1\",FALSE)":        "1",
 		// LOOKUP
 		"LOOKUP(F8,F8:F9,F8:F9)":      "32080",
 		"LOOKUP(F8,F8:F9,D8:D9)":      "Feb",
@@ -2088,6 +2409,7 @@ func TestCalcCellValue(t *testing.T) {
 		// Web Functions
 		// ENCODEURL
 		"ENCODEURL(\"https://xuri.me/excelize/en/?q=Save As\")": "https%3A%2F%2Fxuri.me%2Fexcelize%2Fen%2F%3Fq%3DSave%20As",
+		"ENCODEURL(REPT(\" \",10922))":                          strings.Repeat("%20", 10922),
 		// Financial Functions
 		// ACCRINT
 		"ACCRINT(\"01/01/2012\",\"04/01/2012\",\"12/31/2013\",8%,10000,4,0,TRUE)":  "1600",
@@ -2207,7 +2529,8 @@ func TestCalcCellValue(t *testing.T) {
 		"NPER(0,-6000,50000)":              "8.33333333333333",
 		"NPER(0.06/4,-2000,60000,30000,1)": "52.7947737092748",
 		// NPV
-		"NPV(0.02,-5000,\"\",800)": "-4133.02575932334",
+		"NPV(0.02,-5000,\"\",800)":     "-4133.02575932334",
+		"NPV(0.1,{-1000,300,400,500})": "-19.1243767502221",
 		// ODDFPRICE
 		"ODDFPRICE(\"02/01/2017\",\"03/31/2021\",\"12/01/2016\",\"03/31/2017\",5.5%,3.5%,100,2)":       "107.691830256629",
 		"ODDFPRICE(\"02/01/2017\",\"03/31/2021\",\"12/01/2016\",\"03/31/2017\",5.5%,3.5%,100,4,1)":     "106.766915010929",
@@ -2305,17 +2628,51 @@ func TestCalcCellValue(t *testing.T) {
 		assert.Equal(t, expected, result, formula)
 	}
 	mathCalcError := map[string][]string{
-		"1/0":        {"", "#DIV/0!"},
-		"1^\"text\"": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"\"text\"^1": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"1+\"text\"": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"\"text\"+1": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"1-\"text\"": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"\"text\"-1": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"1*\"text\"": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"\"text\"*1": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"1/\"text\"": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
-		"\"text\"/1": {"", "strconv.ParseFloat: parsing \"text\": invalid syntax"},
+		"1/0":                {"#DIV/0!", "#DIV/0!"},
+		"(1/0)":              {"#DIV/0!", "#DIV/0!"},
+		"1E+308*10":          {"#NUM!", "#NUM!"},
+		"-1E+308*10":         {"#NUM!", "#NUM!"},
+		"10^400":             {"#NUM!", "#NUM!"},
+		"(A1/0+B1/0)":        {"#DIV/0!", "#DIV/0!"},
+		"1^\"text\"":         {"#VALUE!", "#VALUE!"},
+		"\"text\"^1":         {"#VALUE!", "#VALUE!"},
+		"1+\"text\"":         {"#VALUE!", "#VALUE!"},
+		"\"text\"+1":         {"#VALUE!", "#VALUE!"},
+		"1-\"text\"":         {"#VALUE!", "#VALUE!"},
+		"\"text\"-1":         {"#VALUE!", "#VALUE!"},
+		"1*\"text\"":         {"#VALUE!", "#VALUE!"},
+		"\"text\"*1":         {"#VALUE!", "#VALUE!"},
+		"1/\"text\"":         {"#VALUE!", "#VALUE!"},
+		"\"text\"/1":         {"#VALUE!", "#VALUE!"},
+		"\"\"+1":             {"#VALUE!", "#VALUE!"},
+		"1+\"\"":             {"#VALUE!", "#VALUE!"},
+		"\"\"-1":             {"#VALUE!", "#VALUE!"},
+		"1-\"\"":             {"#VALUE!", "#VALUE!"},
+		"\"\"*1":             {"#VALUE!", "#VALUE!"},
+		"1*\"\"":             {"#VALUE!", "#VALUE!"},
+		"\"\"^1":             {"#VALUE!", "#VALUE!"},
+		"1/\"\"":             {"#VALUE!", "#VALUE!"},
+		"1/0-1":              {"#DIV/0!", "#DIV/0!"},
+		"A1/0-B1":            {"#DIV/0!", "#DIV/0!"},
+		"1+\"text\"-1":       {"#VALUE!", "#VALUE!"},
+		"1-(1+\"text\")":     {"#VALUE!", "#VALUE!"},
+		"(1/0)-(1+\"text\")": {"#DIV/0!", "#DIV/0!"},
+		"(1+\"text\")-(1/0)": {"#VALUE!", "#VALUE!"},
+		"-(1/0)":             {"#DIV/0!", "#DIV/0!"},
+		"-(1+\"text\")":      {"#VALUE!", "#VALUE!"},
+		"-D1":                {"#VALUE!", "#VALUE!"},
+		"-\"text\"":          {"#VALUE!", "#VALUE!"},
+		"-\"\"":              {"#VALUE!", "#VALUE!"},
+		"-(-D1)":             {"#VALUE!", "#VALUE!"},
+		"1--D1":              {"#VALUE!", "#VALUE!"},
+		"0(((;)))":           {"", ErrInvalidFormula.Error()},
+		"0((((;))))":         {"", ErrInvalidFormula.Error()},
+		"0((;(0()))A":        {"", ErrInvalidFormula.Error()},
+		"0((;(0())),":        {"", ErrInvalidFormula.Error()},
+		"0((;(0())))":        {"", ErrInvalidFormula.Error()},
+		"0(((;(0()))))":      {"", ErrInvalidFormula.Error()},
+		"0(((;)1+2))":        {"", ErrInvalidFormula.Error()},
+		"0(((;)1/0))":        {"", ErrInvalidFormula.Error()},
 		// Engineering Functions
 		// BESSELI
 		"BESSELI()":       {"#VALUE!", "BESSELI requires 2 numeric arguments"},
@@ -2589,8 +2946,10 @@ func TestCalcCellValue(t *testing.T) {
 		// Math and Trigonometric Functions
 		// ABS
 		"ABS()":      {"#VALUE!", "ABS requires 1 numeric argument"},
+		"ABS(1,)":    {"#VALUE!", "ABS requires 1 numeric argument"},
 		"ABS(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
 		"ABS(~)":     {"#NAME?", "invalid reference"},
+		"ABS(~+1)":   {"", "#NAME?"},
 		// ACOS
 		"ACOS()":        {"#VALUE!", "ACOS requires 1 numeric argument"},
 		"ACOS(\"X\")":   {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
@@ -2629,17 +2988,23 @@ func TestCalcCellValue(t *testing.T) {
 		// ATANH
 		"ATANH()":      {"#VALUE!", "ATANH requires 1 numeric argument"},
 		"ATANH(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
+		"ATANH(1)":     {"#NUM!", "#NUM!"},
+		"ATANH(-1)":    {"#NUM!", "#NUM!"},
 		// ATAN2
 		"ATAN2()":        {"#VALUE!", "ATAN2 requires 2 numeric arguments"},
+		"ATAN2(0,0)":     {"#DIV/0!", "#DIV/0!"},
 		"ATAN2(\"X\",0)": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
 		"ATAN2(0,\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
 		// BASE
-		"BASE()":          {"#VALUE!", "BASE requires at least 2 arguments"},
-		"BASE(1,2,3,4)":   {"#VALUE!", "BASE allows at most 3 arguments"},
-		"BASE(1,1)":       {"#VALUE!", "radix must be an integer >= 2 and <= 36"},
-		"BASE(\"X\",2)":   {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
-		"BASE(1,\"X\")":   {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
-		"BASE(1,2,\"X\")": {"#VALUE!", "strconv.Atoi: parsing \"X\": invalid syntax"},
+		"BASE()":                 {"#VALUE!", "BASE requires at least 2 arguments"},
+		"BASE(1,2,3,4)":          {"#VALUE!", "BASE allows at most 3 arguments"},
+		"BASE(1,1)":              {"#VALUE!", "radix must be an integer >= 2 and <= 36"},
+		"BASE(\"X\",2)":          {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
+		"BASE(1,\"X\")":          {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
+		"BASE(1,2,\"X\")":        {"#VALUE!", "strconv.Atoi: parsing \"X\": invalid syntax"},
+		"BASE(1,2,256)":          {"#NUM!", "#NUM!"},
+		"BASE(1,2,\"16000000\")": {"#NUM!", "#NUM!"},
+		"BASE(1,2,-1)":           {"#NUM!", "#NUM!"},
 		// CEILING
 		"CEILING()":        {"#VALUE!", "CEILING requires at least 1 argument"},
 		"CEILING(1,2,3)":   {"#VALUE!", "CEILING allows at most 2 arguments"},
@@ -2704,6 +3069,7 @@ func TestCalcCellValue(t *testing.T) {
 		// EXP
 		"EXP()":      {"#VALUE!", "EXP requires 1 numeric argument"},
 		"EXP(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
+		"EXP(710)":   {"#NUM!", "#NUM!"},
 		// FACT
 		"FACT()":      {"#VALUE!", "FACT requires 1 numeric argument"},
 		"FACT(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
@@ -2750,6 +3116,7 @@ func TestCalcCellValue(t *testing.T) {
 		// LN
 		"LN()":      {"#VALUE!", "LN requires 1 numeric argument"},
 		"LN(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
+		"LN(0)":     {"#NUM!", "#NUM!"},
 		// LOG
 		"LOG()":        {"#VALUE!", "LOG requires at least 1 argument"},
 		"LOG(1,2,3)":   {"#VALUE!", "LOG allows at most 2 arguments"},
@@ -2761,8 +3128,10 @@ func TestCalcCellValue(t *testing.T) {
 		// LOG10
 		"LOG10()":      {"#VALUE!", "LOG10 requires 1 numeric argument"},
 		"LOG10(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
+		"LOG10(0)":     {"#NUM!", "#NUM!"},
 		// MDETERM
-		"MDETERM()": {"#VALUE!", "MDETERM requires 1 argument"},
+		"MDETERM()":      {"#VALUE!", "MDETERM requires 1 argument"},
+		"MDETERM(A1:B3)": {"#VALUE!", "#VALUE!"},
 		// MINVERSE
 		"MINVERSE()":      {"#VALUE!", "MINVERSE requires 1 argument"},
 		"MINVERSE(B3:C4)": {"#VALUE!", "#VALUE!"},
@@ -2790,6 +3159,7 @@ func TestCalcCellValue(t *testing.T) {
 		"_xlfn.MUNIT()":      {"#VALUE!", "MUNIT requires 1 numeric argument"},
 		"_xlfn.MUNIT(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
 		"_xlfn.MUNIT(-1)":    {"#VALUE!", ""},
+		"_xlfn.MUNIT(16385)": {"#VALUE!", "MUNIT function dimension exceeds 16384"},
 		// ODD
 		"ODD()":      {"#VALUE!", "ODD requires 1 numeric argument"},
 		"ODD(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
@@ -2825,6 +3195,8 @@ func TestCalcCellValue(t *testing.T) {
 		"ROMAN(1,\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"ROMAN(\"\")":   {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"ROMAN(\"\",1)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"ROMAN(-1)":     {"#VALUE!", "#VALUE!"},
+		"ROMAN(4000)":   {"#VALUE!", "#VALUE!"},
 		// ROUND
 		"ROUND()":        {"#VALUE!", "ROUND requires 2 numeric arguments"},
 		"ROUND(\"X\",1)": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
@@ -2838,16 +3210,18 @@ func TestCalcCellValue(t *testing.T) {
 		"ROUNDUP(\"X\",1)": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
 		"ROUNDUP(1,\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
 		// SEARCH
-		"SEARCH()":          {"#VALUE!", "SEARCH requires at least 2 arguments"},
-		"SEARCH(1,A1,1,1)":  {"#VALUE!", "SEARCH allows at most 3 arguments"},
-		"SEARCH(2,A1)":      {"#VALUE!", "#VALUE!"},
-		"SEARCH(1,A1,\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"SEARCH()":              {"#VALUE!", "SEARCH requires at least 2 arguments"},
+		"SEARCH(1,A1,1,1)":      {"#VALUE!", "SEARCH allows at most 3 arguments"},
+		"SEARCH(2,A1)":          {"#VALUE!", "#VALUE!"},
+		"SEARCH(\"x\",\"x\",0)": {"#VALUE!", "#VALUE!"},
+		"SEARCH(1,A1,\"\")":     {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		// SEARCHB
-		"SEARCHB()":                   {"#VALUE!", "SEARCHB requires at least 2 arguments"},
-		"SEARCHB(1,A1,1,1)":           {"#VALUE!", "SEARCHB allows at most 3 arguments"},
-		"SEARCHB(2,A1)":               {"#VALUE!", "#VALUE!"},
-		"SEARCHB(\"?w\",\"你好world\")": {"#VALUE!", "#VALUE!"},
-		"SEARCHB(1,A1,\"\")":          {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"SEARCHB()":                             {"#VALUE!", "SEARCHB requires at least 2 arguments"},
+		"SEARCHB(1,A1,1,1)":                     {"#VALUE!", "SEARCHB allows at most 3 arguments"},
+		"SEARCHB(2,A1)":                         {"#VALUE!", "#VALUE!"},
+		"SEARCHB(\"x\",\"x\",0)":                {"#VALUE!", "#VALUE!"},
+		"SEARCHB(\"?w\",\"\u4F60\u597Dworld\")": {"#VALUE!", "#VALUE!"},
+		"SEARCHB(1,A1,\"\")":                    {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		// SEC
 		"_xlfn.SEC()":      {"#VALUE!", "SEC requires 1 numeric argument"},
 		"_xlfn.SEC(\"X\")": {"#VALUE!", "strconv.ParseFloat: parsing \"X\": invalid syntax"},
@@ -2908,16 +3282,19 @@ func TestCalcCellValue(t *testing.T) {
 		"SUBTOTAL(0,A4:A5)":    {"#VALUE!", "SUBTOTAL has invalid function_num"},
 		"SUBTOTAL(1,A5:A6)":    {"#DIV/0!", "#DIV/0!"},
 		// SUM
-		"SUM((":             {"", ErrInvalidFormula.Error()},
-		"SUM(-)":            {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
-		"SUM(1+)":           {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
-		"SUM(1-)":           {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
-		"SUM(1*)":           {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
-		"SUM(1/)":           {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
-		"SUM(1*SUM(1/0))":   {"#DIV/0!", "#DIV/0!"},
-		"SUM(1*SUM(1/0)*1)": {"", "#DIV/0!"},
-		"SUM(0:2)":          {"#NAME?", "invalid reference"},
-		"SUM(1:1048577)":    {"#NAME?", "invalid reference"},
+		"SUM((":                        {"", ErrInvalidFormula.Error()},
+		"SUM(-)":                       {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
+		"SUM(1+)":                      {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
+		"SUM(1-)":                      {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
+		"SUM(1*)":                      {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
+		"SUM(1/)":                      {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
+		"SUM(0((;(0())),)":             {"", ErrInvalidFormula.Error()},
+		"SUM((0(((;)))))":              {"", ErrInvalidFormula.Error()},
+		"SUM(1*SUM(1/0))":              {"#DIV/0!", "#DIV/0!"},
+		"SUM(1*SUM(1/0)*1)":            {"#DIV/0!", "#DIV/0!"},
+		"1+SUM(SUM(A1+A2/A4)*(2-3),2)": {"#DIV/0!", "#DIV/0!"},
+		"SUM(0:2)":                     {"#NAME?", "invalid reference"},
+		"SUM(1:1048577)":               {"#NAME?", "invalid reference"},
 		// SUMIF
 		"SUMIF()": {"#VALUE!", "SUMIF requires at least 2 arguments"},
 		// SUMSQ
@@ -3136,8 +3513,12 @@ func TestCalcCellValue(t *testing.T) {
 		// COUNTIF
 		"COUNTIF()": {"#VALUE!", "COUNTIF requires 2 arguments"},
 		// COUNTIFS
-		"COUNTIFS()":              {"#VALUE!", "COUNTIFS requires at least 2 arguments"},
-		"COUNTIFS(A1:A9,2,D1:D9)": {"#N/A", "#N/A"},
+		"COUNTIFS()":                                  {"#VALUE!", "COUNTIFS requires at least 2 arguments"},
+		"COUNTIFS(A1:A9,2,D1:D9)":                     {"#N/A", "#N/A"},
+		"COUNTIFS(A1:A9,\">0\",1,\">0\")":             {"#VALUE!", "#VALUE!"},
+		"COUNTIFS(A1:A9,2,B1:B1,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"COUNTIFS(A1:B2,\">0\",A1:A2,\">0\")":         {"#VALUE!", "#VALUE!"},
+		"COUNTIFS(A1:A9,2,B1:B9,\">0\",B1:B1,\">0\")": {"#VALUE!", "#VALUE!"},
 		// CRITBINOM
 		"CRITBINOM()":             {"#VALUE!", "CRITBINOM requires 3 numeric arguments"},
 		"CRITBINOM(\"\",0.5,20%)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
@@ -3178,9 +3559,12 @@ func TestCalcCellValue(t *testing.T) {
 		// GAMMA
 		"GAMMA()":       {"#VALUE!", "GAMMA requires 1 numeric argument"},
 		"GAMMA(F1)":     {"#VALUE!", "GAMMA requires 1 numeric argument"},
-		"GAMMA(0)":      {"#N/A", "#N/A"},
-		"GAMMA(\"0\")":  {"#N/A", "#N/A"},
-		"GAMMA(INT(0))": {"#N/A", "#N/A"},
+		"GAMMA(0)":      {"#NUM!", "#NUM!"},
+		"GAMMA(\"0\")":  {"#NUM!", "#NUM!"},
+		"GAMMA(INT(0))": {"#NUM!", "#NUM!"},
+		"GAMMA(-1)":     {"#NUM!", "#NUM!"},
+		"GAMMA(-2)":     {"#NUM!", "#NUM!"},
+		"GAMMA(172)":    {"#NUM!", "#NUM!"},
 		// GAMMA.DIST
 		"GAMMA.DIST()":               {"#VALUE!", "GAMMA.DIST requires 4 arguments"},
 		"GAMMA.DIST(\"\",3,2,FALSE)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
@@ -3220,8 +3604,9 @@ func TestCalcCellValue(t *testing.T) {
 		// GAMMALN
 		"GAMMALN()":       {"#VALUE!", "GAMMALN requires 1 numeric argument"},
 		"GAMMALN(F1)":     {"#VALUE!", "GAMMALN requires 1 numeric argument"},
-		"GAMMALN(0)":      {"#N/A", "#N/A"},
-		"GAMMALN(INT(0))": {"#N/A", "#N/A"},
+		"GAMMALN(0)":      {"#NUM!", "#NUM!"},
+		"GAMMALN(INT(0))": {"#NUM!", "#NUM!"},
+		"GAMMALN(-1.5)":   {"#NUM!", "#NUM!"},
 		// GAMMALN.PRECISE
 		"GAMMALN.PRECISE()":     {"#VALUE!", "GAMMALN.PRECISE requires 1 numeric argument"},
 		"GAMMALN.PRECISE(\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
@@ -3235,9 +3620,12 @@ func TestCalcCellValue(t *testing.T) {
 		"GEOMEAN(D1:D2)": {"#NUM!", "#NUM!"},
 		"GEOMEAN(\"\")":  {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		// HARMEAN
-		"HARMEAN()":   {"#VALUE!", "HARMEAN requires at least 1 argument"},
-		"HARMEAN(-1)": {"#N/A", "#N/A"},
-		"HARMEAN(0)":  {"#N/A", "#N/A"},
+		"HARMEAN()":      {"#VALUE!", "HARMEAN requires at least 1 argument"},
+		"HARMEAN(-1)":    {"#NUM!", "#NUM!"},
+		"HARMEAN(0)":     {"#NUM!", "#NUM!"},
+		"HARMEAN(A1:A4)": {"#NUM!", "#NUM!"},
+		"HARMEAN(\"0\")": {"#NUM!", "#NUM!"},
+		"HARMEAN(\"\")":  {"#NUM!", "#NUM!"},
 		// HYPGEOM.DIST
 		"HYPGEOM.DIST()":                  {"#VALUE!", "HYPGEOM.DIST requires 5 arguments"},
 		"HYPGEOM.DIST(\"\",4,4,12,FALSE)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
@@ -3394,14 +3782,17 @@ func TestCalcCellValue(t *testing.T) {
 		"NEGBINOMDIST(6,12,-1)":     {"#NUM!", "#NUM!"},
 		"NEGBINOMDIST(6,12,2)":      {"#NUM!", "#NUM!"},
 		// NORM.DIST
-		"NORM.DIST()": {"#VALUE!", "NORM.DIST requires 4 arguments"},
+		"NORM.DIST()":           {"#VALUE!", "NORM.DIST requires 4 arguments"},
+		"NORM.DIST(1,0,0,TRUE)": {"#NUM!", "#NUM!"},
 		// NORMDIST
 		"NORMDIST()":               {"#VALUE!", "NORMDIST requires 4 arguments"},
 		"NORMDIST(\"\",0,0,FALSE)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"NORMDIST(0,\"\",0,FALSE)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"NORMDIST(0,0,\"\",FALSE)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"NORMDIST(0,0,0,\"\")":     {"#VALUE!", "strconv.ParseBool: parsing \"\": invalid syntax"},
-		"NORMDIST(0,0,-1,TRUE)":    {"#N/A", "#N/A"},
+		"NORMDIST(0,0,-1,TRUE)":    {"#NUM!", "#NUM!"},
+		"NORMDIST(1,0,0,TRUE)":     {"#NUM!", "#NUM!"},
+		"NORMDIST(1,0,0,FALSE)":    {"#NUM!", "#NUM!"},
 		// NORM.INV
 		"NORM.INV()": {"#VALUE!", "NORM.INV requires 3 arguments"},
 		// NORMINV
@@ -3432,8 +3823,8 @@ func TestCalcCellValue(t *testing.T) {
 		"MAXA()":     {"#VALUE!", "MAXA requires at least 1 argument"},
 		"MAXA(NA())": {"#N/A", "#N/A"},
 		// MAXIFS
-		"MAXIFS()":                         {"#VALUE!", "MAXIFS requires at least 3 arguments"},
-		"MAXIFS(F2:F4,A2:A4,\">0\",D2:D9)": {"#N/A", "#N/A"},
+		"_xlfn.MAXIFS()":                         {"#VALUE!", "MAXIFS requires at least 3 arguments"},
+		"_xlfn.MAXIFS(F2:F4,A2:A4,\">0\",D2:D9)": {"#N/A", "#N/A"},
 		// MEDIAN
 		"MEDIAN()":      {"#VALUE!", "MEDIAN requires at least 1 argument"},
 		"MEDIAN(\"\")":  {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
@@ -3445,8 +3836,8 @@ func TestCalcCellValue(t *testing.T) {
 		"MINA()":     {"#VALUE!", "MINA requires at least 1 argument"},
 		"MINA(NA())": {"#N/A", "#N/A"},
 		// MINIFS
-		"MINIFS()":                         {"#VALUE!", "MINIFS requires at least 3 arguments"},
-		"MINIFS(F2:F4,A2:A4,\"<0\",D2:D9)": {"#N/A", "#N/A"},
+		"_xlfn.MINIFS()":                         {"#VALUE!", "MINIFS requires at least 3 arguments"},
+		"_xlfn.MINIFS(F2:F4,A2:A4,\"<0\",D2:D9)": {"#N/A", "#N/A"},
 		// PEARSON
 		"PEARSON()":            {"#VALUE!", "PEARSON requires 2 arguments"},
 		"PEARSON(A1:A2,B1:B1)": {"#N/A", "#N/A"},
@@ -3457,6 +3848,8 @@ func TestCalcCellValue(t *testing.T) {
 		"PERCENTILE.EXC(A1:A4,-1)":   {"#NUM!", "#NUM!"},
 		"PERCENTILE.EXC(A1:A4,0)":    {"#NUM!", "#NUM!"},
 		"PERCENTILE.EXC(A1:A4,1)":    {"#NUM!", "#NUM!"},
+		"PERCENTILE.EXC(A1:A4,0.19)": {"#NUM!", "#NUM!"},
+		"PERCENTILE.EXC(A1:A4,0.81)": {"#NUM!", "#NUM!"},
 		"PERCENTILE.EXC(NA(),0.5)":   {"#NUM!", "#NUM!"},
 		// PERCENTILE.INC
 		"PERCENTILE.INC()": {"#VALUE!", "PERCENTILE.INC requires 2 arguments"},
@@ -3700,7 +4093,7 @@ func TestCalcCellValue(t *testing.T) {
 		// Logical Functions
 		// AND
 		"AND(\"text\")":                          {"#VALUE!", "#VALUE!"},
-		"AND(A1:B1)":                             {"#VALUE!", "#VALUE!"},
+		"AND({\"TRUE\",\"text\"})":               {"#VALUE!", "#VALUE!"},
 		"AND(\"1\",\"TRUE\",\"FALSE\")":          {"#VALUE!", "#VALUE!"},
 		"AND()":                                  {"#VALUE!", "AND requires at least 1 argument"},
 		"AND(1" + strings.Repeat(",1", 30) + ")": {"#VALUE!", "AND accepts at most 30 arguments"},
@@ -3719,6 +4112,8 @@ func TestCalcCellValue(t *testing.T) {
 		"NOT(\"\")":  {"#VALUE!", "NOT expects 1 boolean or numeric argument"},
 		// OR
 		"OR(\"text\")":                          {"#VALUE!", "#VALUE!"},
+		"OR(1,\"text\")":                        {"#VALUE!", "#VALUE!"},
+		"OR(1=1,\"text\")":                      {"#VALUE!", "#VALUE!"},
 		"OR(\"1\",\"TRUE\",\"FALSE\")":          {"#VALUE!", "#VALUE!"},
 		"OR()":                                  {"#VALUE!", "OR requires at least 1 argument"},
 		"OR(1" + strings.Repeat(",1", 30) + ")": {"#VALUE!", "OR accepts at most 30 arguments"},
@@ -3738,6 +4133,10 @@ func TestCalcCellValue(t *testing.T) {
 		"DATE(\"text\",10,21)":   {"#VALUE!", "DATE requires 3 number arguments"},
 		"DATE(2020,\"text\",21)": {"#VALUE!", "DATE requires 3 number arguments"},
 		"DATE(2020,10,\"text\")": {"#VALUE!", "DATE requires 3 number arguments"},
+		"DATE(-1,1,1)":           {"#NUM!", "#NUM!"},
+		"DATE(10000,1,1)":        {"#NUM!", "#NUM!"},
+		"DATE(1900,1,-1)":        {"#NUM!", "#NUM!"},
+		"DATE(9999,12,32)":       {"#NUM!", "#NUM!"},
 		// DATEDIF
 		"DATEDIF()":                  {"#VALUE!", "DATEDIF requires 3 number arguments"},
 		"DATEDIF(\"\",\"\",\"\")":    {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
@@ -3893,11 +4292,15 @@ func TestCalcCellValue(t *testing.T) {
 		"CODE()":    {"#VALUE!", "CODE requires 1 argument"},
 		"CODE(1,2)": {"#VALUE!", "CODE requires 1 argument"},
 		// CONCAT
-		"CONCAT(NA())":  {"#N/A", "#N/A"},
-		"CONCAT(1,1/0)": {"#DIV/0!", "#DIV/0!"},
+		"CONCAT()":                        {"#VALUE!", "CONCAT requires at least 1 argument"},
+		"CONCAT(1,1/0)":                   {"#DIV/0!", "#DIV/0!"},
+		"CONCAT(NA())":                    {"#N/A", "#N/A"},
+		"CONCAT(REPT(\"x\",32767),\"x\")": {"#VALUE!", "CONCAT function exceeds 32767 characters"},
 		// CONCATENATE
-		"CONCATENATE(NA())":  {"#N/A", "#N/A"},
-		"CONCATENATE(1,1/0)": {"#DIV/0!", "#DIV/0!"},
+		"CONCATENATE()":                        {"#VALUE!", "CONCATENATE requires at least 1 argument"},
+		"CONCATENATE(1,1/0)":                   {"#DIV/0!", "#DIV/0!"},
+		"CONCATENATE(NA())":                    {"#N/A", "#N/A"},
+		"CONCATENATE(REPT(\"x\",32767),\"x\")": {"#VALUE!", "CONCATENATE function exceeds 32767 characters"},
 		// DBCS
 		"DBCS(NA())": {"#N/A", "#N/A"},
 		"DBCS()":     {"#VALUE!", "DBCS requires 1 argument"},
@@ -3905,22 +4308,33 @@ func TestCalcCellValue(t *testing.T) {
 		"EXACT()":      {"#VALUE!", "EXACT requires 2 arguments"},
 		"EXACT(1,2,3)": {"#VALUE!", "EXACT requires 2 arguments"},
 		// FIXED
-		"FIXED()":         {"#VALUE!", "FIXED requires at least 1 argument"},
-		"FIXED(0,1,2,3)":  {"#VALUE!", "FIXED allows at most 3 arguments"},
-		"FIXED(\"\")":     {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
-		"FIXED(0,\"\")":   {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
-		"FIXED(0,0,\"\")": {"#VALUE!", "strconv.ParseBool: parsing \"\": invalid syntax"},
+		"FIXED()":           {"#VALUE!", "FIXED requires at least 1 argument"},
+		"FIXED(0,1,2,3)":    {"#VALUE!", "FIXED allows at most 3 arguments"},
+		"FIXED(\"\")":       {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"FIXED(0,\"\")":     {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"FIXED(0,0,\"\")":   {"#VALUE!", "strconv.ParseBool: parsing \"\": invalid syntax"},
+		"FIXED(1,128,TRUE)": {"#VALUE!", "#VALUE!"},
 		// FIND
 		"FIND()":                 {"#VALUE!", "FIND requires at least 2 arguments"},
 		"FIND(1,2,3,4)":          {"#VALUE!", "FIND allows at most 3 arguments"},
 		"FIND(\"x\",\"\")":       {"#VALUE!", "#VALUE!"},
+		"FIND(\"a*c\",\"abc\")":  {"#VALUE!", "#VALUE!"},
+		"FIND(\"?\",\"abc\")":    {"#VALUE!", "#VALUE!"},
 		"FIND(\"x\",\"x\",-1)":   {"#VALUE!", "#VALUE!"},
+		"FIND(\"x\",\"x\",0)":    {"#VALUE!", "#VALUE!"},
+		"FIND(\"x\",\"x\",0.5)":  {"#VALUE!", "#VALUE!"},
+		"FIND(\"\",\"x\",0)":     {"#VALUE!", "#VALUE!"},
 		"FIND(\"x\",\"x\",\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		// FINDB
 		"FINDB()":                 {"#VALUE!", "FINDB requires at least 2 arguments"},
 		"FINDB(1,2,3,4)":          {"#VALUE!", "FINDB allows at most 3 arguments"},
 		"FINDB(\"x\",\"\")":       {"#VALUE!", "#VALUE!"},
+		"FINDB(\"a*c\",\"abc\")":  {"#VALUE!", "#VALUE!"},
+		"FINDB(\"?\",\"abc\")":    {"#VALUE!", "#VALUE!"},
 		"FINDB(\"x\",\"x\",-1)":   {"#VALUE!", "#VALUE!"},
+		"FINDB(\"x\",\"x\",0)":    {"#VALUE!", "#VALUE!"},
+		"FINDB(\"x\",\"x\",0.5)":  {"#VALUE!", "#VALUE!"},
+		"FINDB(\"\",\"x\",0)":     {"#VALUE!", "#VALUE!"},
 		"FINDB(\"x\",\"x\",\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		// LEFT
 		"LEFT()":          {"#VALUE!", "LEFT requires at least 1 argument"},
@@ -3955,20 +4369,24 @@ func TestCalcCellValue(t *testing.T) {
 		"PROPER()":    {"#VALUE!", "PROPER requires 1 argument"},
 		"PROPER(1,2)": {"#VALUE!", "PROPER requires 1 argument"},
 		// REPLACE
-		"REPLACE()":                           {"#VALUE!", "REPLACE requires 4 arguments"},
-		"REPLACE(\"text\",0,4,\"string\")":    {"#VALUE!", "#VALUE!"},
-		"REPLACE(\"text\",\"\",0,\"string\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
-		"REPLACE(\"text\",1,\"\",\"string\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"REPLACE()":                                {"#VALUE!", "REPLACE requires 4 arguments"},
+		"REPLACE(\"text\",0,4,\"string\")":         {"#VALUE!", "#VALUE!"},
+		"REPLACE(\"text\",\"\",0,\"string\")":      {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"REPLACE(\"text\",1,\"\",\"string\")":      {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"REPLACE(REPT(\"a\",32767),32768,0,\"b\")": {"#VALUE!", "REPLACE function exceeds 32767 characters"},
 		// REPLACEB
-		"REPLACEB()":                           {"#VALUE!", "REPLACEB requires 4 arguments"},
-		"REPLACEB(\"text\",0,4,\"string\")":    {"#VALUE!", "#VALUE!"},
-		"REPLACEB(\"text\",\"\",0,\"string\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
-		"REPLACEB(\"text\",1,\"\",\"string\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"REPLACEB()":                                {"#VALUE!", "REPLACEB requires 4 arguments"},
+		"REPLACEB(\"text\",0,4,\"string\")":         {"#VALUE!", "#VALUE!"},
+		"REPLACEB(\"text\",\"\",0,\"string\")":      {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"REPLACEB(\"text\",1,\"\",\"string\")":      {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"REPLACEB(REPT(\"a\",32767),32768,0,\"b\")": {"#VALUE!", "REPLACEB function exceeds 32767 characters"},
 		// REPT
-		"REPT()":            {"#VALUE!", "REPT requires 2 arguments"},
-		"REPT(INT(0),2)":    {"#VALUE!", "REPT requires first argument to be a string"},
-		"REPT(\"*\",\"*\")": {"#VALUE!", "REPT requires second argument to be a number"},
-		"REPT(\"*\",-1)":    {"#VALUE!", "REPT requires second argument to be >= 0"},
+		"REPT()":                     {"#VALUE!", "REPT requires 2 arguments"},
+		"REPT(INT(0),2)":             {"#VALUE!", "REPT requires first argument to be a string"},
+		"REPT(\"*\",\"*\")":          {"#VALUE!", "REPT requires second argument to be a number"},
+		"REPT(\"*\",-1)":             {"#VALUE!", "REPT requires second argument to be >= 0"},
+		"REPT(\"*\",32768)":          {"#VALUE!", "REPT function exceeds 32767 characters"},
+		"REPT(\"\U0001F600\",16384)": {"#VALUE!", "REPT function exceeds 32767 characters"},
 		// RIGHT
 		"RIGHT()":          {"#VALUE!", "RIGHT requires at least 1 argument"},
 		"RIGHT(\"\",2,3)":  {"#VALUE!", "RIGHT allows at most 2 arguments"},
@@ -3980,9 +4398,11 @@ func TestCalcCellValue(t *testing.T) {
 		"RIGHTB(\"\",\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"RIGHTB(\"\",-1)":   {"#VALUE!", "#VALUE!"},
 		// SUBSTITUTE
-		"SUBSTITUTE()":                    {"#VALUE!", "SUBSTITUTE requires 3 or 4 arguments"},
-		"SUBSTITUTE(\"\",\"\",\"\",\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
-		"SUBSTITUTE(\"\",\"\",\"\",0)":    {"#VALUE!", "instance_num should be > 0"},
+		"SUBSTITUTE()":                                            {"#VALUE!", "SUBSTITUTE requires 3 or 4 arguments"},
+		"SUBSTITUTE(\"\",\"\",\"\",\"\")":                         {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"SUBSTITUTE(\"\",\"\",\"\",0)":                            {"#VALUE!", "instance_num should be > 0"},
+		"SUBSTITUTE(REPT(\"a\",32767),\"a\",REPT(\"b\",32767))":   {"#VALUE!", "SUBSTITUTE function exceeds 32767 characters"},
+		"SUBSTITUTE(REPT(\"a\",32767),\"a\",REPT(\"b\",32767),1)": {"#VALUE!", "SUBSTITUTE function exceeds 32767 characters"},
 		// TEXT
 		"TEXT()":          {"#VALUE!", "TEXT requires 2 arguments"},
 		"TEXT(NA(),\"\")": {"#N/A", "#N/A"},
@@ -4010,22 +4430,47 @@ func TestCalcCellValue(t *testing.T) {
 		"TEXTJOIN(\"\",\"\",1)":    {"#VALUE!", "#VALUE!"},
 		"TEXTJOIN(\"\",TRUE,NA())": {"#N/A", "#N/A"},
 		"TEXTJOIN(\"\",TRUE," + strings.Repeat("0,", 250) + ",0)": {"#VALUE!", "TEXTJOIN accepts at most 252 arguments"},
-		"TEXTJOIN(\",\",FALSE,REPT(\"*\",32768))":                 {"#VALUE!", "TEXTJOIN function exceeds 32767 characters"},
-		"TEXTJOIN(\"\",FALSE,REPT(\"\U0001F600\",16384))":         {"#VALUE!", "TEXTJOIN function exceeds 32767 characters"},
+		"TEXTJOIN(\",\",FALSE,REPT(\"*\",32767),\"\")":            {"#VALUE!", "TEXTJOIN function exceeds 32767 characters"},
+		// _xlfn.TEXTSPLIT
+		"_xlfn.TEXTSPLIT()":                                             {"#VALUE!", "TEXTSPLIT requires at least 2 arguments"},
+		"_xlfn.TEXTSPLIT(\"a\")":                                        {"#VALUE!", "TEXTSPLIT requires at least 2 arguments"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",\";\",FALSE,0,\"*\",1)":            {"#VALUE!", "TEXTSPLIT accepts at most 6 arguments"},
+		"_xlfn.TEXTSPLIT(\"a\",\"\")":                                   {"#VALUE!", "#VALUE!"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",\"\",\"\")":                        {"#VALUE!", "strconv.ParseBool: parsing \"\": invalid syntax"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",\"\",FALSE,\"\")":                  {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",\"\",FALSE,-1)":                    {"#VALUE!", "#VALUE!"},
+		"_xlfn.TEXTSPLIT(\",,\",\",\",\"\",TRUE)":                       {"#CALC!", "#CALC!"},
+		"_xlfn.TEXTSPLIT(\"a\",{})":                                     {"#VALUE!", "#VALUE!"},
+		"_xlfn.TEXTSPLIT(\"a\",{\"\"})":                                 {"#VALUE!", "#VALUE!"},
+		"_xlfn.TEXTSPLIT(\"a\",_xlfn.TEXTSPLIT(\"a,b;c\",\",\",\";\"))": {"#N/A", "#N/A"},
+		"_xlfn.TEXTSPLIT(NA(),\",\")":                                   {"#N/A", "#N/A"},
+		"_xlfn.TEXTSPLIT(\"a\",NA())":                                   {"#N/A", "#N/A"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",NA())":                             {"#N/A", "#N/A"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",\"\",NA())":                        {"#N/A", "#N/A"},
+		"_xlfn.TEXTSPLIT(\"a\",\",\",\"\",FALSE,NA())":                  {"#N/A", "#N/A"},
+		"_xlfn.TEXTSPLIT(\"a;;b;\",\"\",\";\",2)":                       {"#VALUE!", "#VALUE!"},
+		"_xlfn.TEXTSPLIT(\"a,,b\",\",\",\"\",2)":                        {"#VALUE!", "#VALUE!"},
+		"_xlfn.TEXTSPLIT(\"a;b\",\"\",\";\")":                           {"#NAME?", "#NAME?"},
+		"_xlfn.TEXTSPLIT(\"a;b\",\"\",{\";\"})":                         {"#NAME?", "#NAME?"},
+		"_xlfn.TEXTSPLIT(\"a\",MIDB(\"\u4F60\",1,1))":                   {"#VALUE!", "error parsing regexp: invalid UTF-8: `\xe4`"},
 		// TRIM
 		"TRIM()":    {"#VALUE!", "TRIM requires 1 argument"},
 		"TRIM(1,2)": {"#VALUE!", "TRIM requires 1 argument"},
 		// UNICHAR
-		"UNICHAR()":      {"#VALUE!", "UNICHAR requires 1 argument"},
-		"UNICHAR(\"\")":  {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
-		"UNICHAR(55296)": {"#VALUE!", "#VALUE!"},
-		"UNICHAR(0)":     {"#VALUE!", "#VALUE!"},
+		"UNICHAR()":        {"#VALUE!", "UNICHAR requires 1 argument"},
+		"UNICHAR(\"\")":    {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"UNICHAR(55296)":   {"#N/A", "#N/A"},
+		"UNICHAR(57343)":   {"#N/A", "#N/A"},
+		"UNICHAR(1114112)": {"#VALUE!", "#VALUE!"},
+		"UNICHAR(0)":       {"#VALUE!", "#VALUE!"},
 		// UNICODE
 		"UNICODE()":     {"#VALUE!", "UNICODE requires 1 argument"},
 		"UNICODE(\"\")": {"#VALUE!", "#VALUE!"},
 		// VALUE
-		"VALUE()":     {"#VALUE!", "VALUE requires 1 argument"},
-		"VALUE(\"\")": {"#VALUE!", "#VALUE!"},
+		"VALUE()":       {"#VALUE!", "VALUE requires 1 argument"},
+		"VALUE(\"\")":   {"#VALUE!", "#VALUE!"},
+		"VALUE(\"\")*2": {"#VALUE!", "#VALUE!"},
+		"VALUE(\" \")":  {"#VALUE!", "#VALUE!"},
 		// VALUETOTEXT
 		"VALUETOTEXT()":        {"#VALUE!", "VALUETOTEXT requires at least 1 argument"},
 		"VALUETOTEXT(A1,0,0)":  {"#VALUE!", "VALUETOTEXT allows at most 2 arguments"},
@@ -4036,9 +4481,10 @@ func TestCalcCellValue(t *testing.T) {
 		"UPPER(1,2)": {"#VALUE!", "UPPER requires 1 argument"},
 		// Conditional Functions
 		// IF
-		"IF()":        {"#VALUE!", "IF requires at least 1 argument"},
-		"IF(0,1,2,3)": {"#VALUE!", "IF accepts at most 3 arguments"},
-		"IF(D1,1,2)":  {"#VALUE!", "strconv.ParseBool: parsing \"Month\": invalid syntax"},
+		"IF(A1/C1+B1/C1,0,1)": {"#DIV/0!", "#DIV/0!"},
+		"IF()":                {"#VALUE!", "IF requires at least 1 argument"},
+		"IF(0,1,2,3)":         {"#VALUE!", "IF accepts at most 3 arguments"},
+		"IF(D1,1,2)":          {"#VALUE!", "strconv.ParseBool: parsing \"Month\": invalid syntax"},
 		// Excel Lookup and Reference Functions
 		// ADDRESS
 		"ADDRESS()":                        {"#VALUE!", "ADDRESS requires at least 2 arguments"},
@@ -4074,18 +4520,21 @@ func TestCalcCellValue(t *testing.T) {
 		"FORMULATEXT()":  {"#VALUE!", "FORMULATEXT requires 1 argument"},
 		"FORMULATEXT(1)": {"#VALUE!", "#VALUE!"},
 		// HLOOKUP
-		"HLOOKUP()":                     {"#VALUE!", "HLOOKUP requires at least 3 arguments"},
-		"HLOOKUP(D2,D1,1,FALSE)":        {"#VALUE!", "HLOOKUP requires second argument of table array"},
-		"HLOOKUP(D2,D:D,FALSE,FALSE)":   {"#VALUE!", "HLOOKUP requires numeric row argument"},
-		"HLOOKUP(D2,D:D,1,FALSE,FALSE)": {"#VALUE!", "HLOOKUP requires at most 4 arguments"},
-		"HLOOKUP(D2,D:D,1,2)":           {"#N/A", "HLOOKUP no result found"},
-		"HLOOKUP(D2,D10:D10,1,FALSE)":   {"#N/A", "HLOOKUP no result found"},
-		"HLOOKUP(D2,D2:D3,4,FALSE)":     {"#N/A", "HLOOKUP has invalid row index"},
-		"HLOOKUP(D2,C:C,1,FALSE)":       {"#N/A", "HLOOKUP no result found"},
-		"HLOOKUP(ISNUMBER(1),F3:F9,1)":  {"#N/A", "HLOOKUP no result found"},
-		"HLOOKUP(INT(1),E2:E9,1)":       {"#N/A", "HLOOKUP no result found"},
-		"HLOOKUP(MUNIT(2),MUNIT(3),1)":  {"#N/A", "HLOOKUP no result found"},
-		"HLOOKUP(A1:B2,B2:B3,1)":        {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP()":                                    {"#VALUE!", "HLOOKUP requires at least 3 arguments"},
+		"HLOOKUP(D2,D1,1,FALSE)":                       {"#VALUE!", "HLOOKUP requires second argument of table array"},
+		"HLOOKUP(D2,D:D,FALSE,FALSE)":                  {"#VALUE!", "HLOOKUP requires numeric row argument"},
+		"HLOOKUP(D2,D:D,1,FALSE,FALSE)":                {"#VALUE!", "HLOOKUP requires at most 4 arguments"},
+		"HLOOKUP(D2,D:D,1,2)":                          {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(D2,D10:D10,1,FALSE)":                  {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(D2,D2:D3,4,FALSE)":                    {"#N/A", "HLOOKUP has invalid row index"},
+		"HLOOKUP(D2,C:C,1,FALSE)":                      {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(ISNUMBER(1),F3:F9,1)":                 {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(INT(1),E2:E9,1)":                      {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(MUNIT(2),MUNIT(3),1)":                 {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(A1:B2,B2:B3,1)":                       {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(\"-001\",{\"46027-001\";22},2,FALSE)": {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(\"\",{\"46027-001\";22},2,FALSE)":     {"#N/A", "HLOOKUP no result found"},
+		"HLOOKUP(\"*\\\",{\"price$tail\";88},2,FALSE)": {"#N/A", "HLOOKUP no result found"},
 		// MATCH
 		"MATCH()":              {"#VALUE!", "MATCH requires 1 or 2 arguments"},
 		"MATCH(0,A1:A1,0,0)":   {"#VALUE!", "MATCH requires 1 or 2 arguments"},
@@ -4099,17 +4548,24 @@ func TestCalcCellValue(t *testing.T) {
 		"HYPERLINK()": {"#VALUE!", "HYPERLINK requires at least 1 argument"},
 		"HYPERLINK(\"https://github.com/xuri/excelize\",\"Excelize\",\"\")": {"#VALUE!", "HYPERLINK allows at most 2 arguments"},
 		// VLOOKUP
-		"VLOOKUP()":                     {"#VALUE!", "VLOOKUP requires at least 3 arguments"},
-		"VLOOKUP(D2,D1,1,FALSE)":        {"#VALUE!", "VLOOKUP requires second argument of table array"},
-		"VLOOKUP(D2,D:D,FALSE,FALSE)":   {"#VALUE!", "VLOOKUP requires numeric col argument"},
-		"VLOOKUP(D2,D:D,1,FALSE,FALSE)": {"#VALUE!", "VLOOKUP requires at most 4 arguments"},
-		"VLOOKUP(D2,D10:D10,1,FALSE)":   {"#N/A", "VLOOKUP no result found"},
-		"VLOOKUP(D2,D:D,2,FALSE)":       {"#N/A", "VLOOKUP has invalid column index"},
-		"VLOOKUP(D2,C:C,1,FALSE)":       {"#N/A", "VLOOKUP no result found"},
-		"VLOOKUP(ISNUMBER(1),F3:F9,1)":  {"#N/A", "VLOOKUP no result found"},
-		"VLOOKUP(INT(1),E2:E9,1)":       {"#N/A", "VLOOKUP no result found"},
-		"VLOOKUP(MUNIT(2),MUNIT(3),1)":  {"#N/A", "VLOOKUP no result found"},
-		"VLOOKUP(1,G1:H2,1,FALSE)":      {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP()":                                       {"#VALUE!", "VLOOKUP requires at least 3 arguments"},
+		"VLOOKUP(D2,D1,1,FALSE)":                          {"#VALUE!", "VLOOKUP requires second argument of table array"},
+		"VLOOKUP(D2,D:D,FALSE,FALSE)":                     {"#VALUE!", "VLOOKUP requires numeric col argument"},
+		"VLOOKUP(D2,D:D,1,FALSE,FALSE)":                   {"#VALUE!", "VLOOKUP requires at most 4 arguments"},
+		"VLOOKUP(D2,D10:D10,1,FALSE)":                     {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(D2,D:D,2,FALSE)":                         {"#N/A", "VLOOKUP has invalid column index"},
+		"VLOOKUP(D2,C:C,1,FALSE)":                         {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(ISNUMBER(1),F3:F9,1)":                    {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(INT(1),E2:E9,1)":                         {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(MUNIT(2),MUNIT(3),1)":                    {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(1,G1:H2,1,FALSE)":                        {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"-001\",{\"46027-001\",22},2,FALSE)":    {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"46027\",{\"46027-001\",22},2,FALSE)":   {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"6027-00\",{\"46027-001\",22},2,FALSE)": {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"\",{\"46027-001\",22},2,FALSE)":        {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"?\",{\"46027-001\",22},2,FALSE)":       {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"*XYZ*\",{\"46027-001\",22},2,FALSE)":   {"#N/A", "VLOOKUP no result found"},
+		"VLOOKUP(\"*\\\",{\"price$tail\",88},2,FALSE)":    {"#N/A", "VLOOKUP no result found"},
 		// INDEX
 		"INDEX()":          {"#VALUE!", "INDEX requires 2 or 3 arguments"},
 		"INDEX(A1,2)":      {"#REF!", "INDEX row_num out of range"},
@@ -4131,6 +4587,10 @@ func TestCalcCellValue(t *testing.T) {
 		"INDIRECT(\"R C1\",FALSE)":       {"#REF!", "#REF!"},
 		"INDIRECT(\"R1C \",FALSE)":       {"#REF!", "#REF!"},
 		"INDIRECT(\"R1C1:R2C \",FALSE)":  {"#REF!", "#REF!"},
+		"INDIRECT(\"SheetN!A1\")":        {"#REF!", "#REF!"},
+		"INDIRECT(\"E2\",FALSE)":         {"#REF!", "#REF!"},
+		"INDIRECT(\"\")":                 {"#REF!", "#REF!"},
+		"INDIRECT(\"'A1\")":              {"#REF!", "#REF!"},
 		// LOOKUP
 		"LOOKUP()":                     {"#VALUE!", "LOOKUP requires at least 2 arguments"},
 		"LOOKUP(D2,D1,D2)":             {"#VALUE!", "LOOKUP requires second argument of table array"},
@@ -4151,7 +4611,8 @@ func TestCalcCellValue(t *testing.T) {
 		"ROWS(Sheet1!Sheet1)": {"#NAME?", "invalid reference"},
 		// Web Functions
 		// ENCODEURL
-		"ENCODEURL()": {"#VALUE!", "ENCODEURL requires 1 argument"},
+		"ENCODEURL()":                  {"#VALUE!", "ENCODEURL requires 1 argument"},
+		"ENCODEURL(REPT(\" \",10923))": {"#VALUE!", "ENCODEURL function exceeds 32767 characters"},
 		// Financial Functions
 		// ACCRINT
 		"ACCRINT()": {"#VALUE!", "ACCRINT requires at least 6 arguments"},
@@ -4423,8 +4884,11 @@ func TestCalcCellValue(t *testing.T) {
 		"NPER(0,0,0,\"\",0)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		"NPER(0,0,0,0,\"\")": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
 		// NPV
-		"NPV()":       {"#VALUE!", "NPV requires at least 2 arguments"},
-		"NPV(\"\",0)": {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"NPV()":              {"#VALUE!", "NPV requires at least 2 arguments"},
+		"NPV(\"\",0)":        {"#VALUE!", "strconv.ParseFloat: parsing \"\": invalid syntax"},
+		"NPV(0.1,1/0)":       {"#DIV/0!", "#DIV/0!"},
+		"NPV(0.1,A4:A5,1/0)": {"#DIV/0!", "#DIV/0!"},
+		"NPV(0.1,{-,1})":     {ErrInvalidFormula.Error(), ErrInvalidFormula.Error()},
 		// ODDFPRICE
 		"ODDFPRICE()": {"#VALUE!", "ODDFPRICE requires 8 or 9 arguments"},
 		"ODDFPRICE(\"\",\"03/31/2021\",\"12/01/2016\",\"03/31/2017\",5.5%,3.5%,100,2)":                {"#VALUE!", "#VALUE!"},
@@ -4693,50 +5157,6 @@ func TestCalcCellValue(t *testing.T) {
 		assert.Equal(t, expected[0], result, formula)
 		assert.EqualError(t, err, expected[1], formula)
 	}
-
-	referenceCalc := map[string]string{
-		// MDETERM
-		"MDETERM(A1:B2)": "-3",
-		// PRODUCT
-		"PRODUCT(Sheet1!A1:Sheet1!A1:A2,A2)": "4",
-		// IMPRODUCT
-		"IMPRODUCT(Sheet1!A1:Sheet1!A1:A2,A2)": "4",
-		// SUM
-		"A1/A3":                          "0.333333333333333",
-		"SUM(A1:A2)":                     "3",
-		"SUM(Sheet1!A1:Sheet1!A2)":       "3",
-		"SUM(Sheet1!A1,A2)":              "3",
-		"(-2-SUM(-4+A2))*5":              "0",
-		"SUM(Sheet1!A1:Sheet1!A1:A2,A2)": "5",
-		"SUM(A1,A2,A3)*SUM(2,3)":         "30",
-		"1+SUM(SUM(A1+A2/A3)*(2-3),2)":   "1.33333333333333",
-		"A1/A2/SUM(A1:A2:B1)":            "0.0416666666666667",
-		"A1/A2/SUM(A1:A2:B1)*A3":         "0.125",
-		"SUM(B1:D1)":                     "4",
-		"SUM(\"X\")":                     "0",
-	}
-	for formula, expected := range referenceCalc {
-		f := prepareCalcData(cellData)
-		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
-		result, err := f.CalcCellValue("Sheet1", "C1")
-		assert.NoError(t, err)
-		assert.Equal(t, expected, result, formula)
-	}
-
-	referenceCalcError := map[string][]string{
-		// MDETERM
-		"MDETERM(A1:B3)": {"#VALUE!", "#VALUE!"},
-		// SUM
-		"1+SUM(SUM(A1+A2/A4)*(2-3),2)": {"#VALUE!", "#DIV/0!"},
-	}
-	for formula, expected := range referenceCalcError {
-		f := prepareCalcData(cellData)
-		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
-		result, err := f.CalcCellValue("Sheet1", "C1")
-		assert.Equal(t, expected[0], result, formula)
-		assert.EqualError(t, err, expected[1], formula)
-	}
-
 	volatileFuncs := []string{
 		"NOW()",
 		"RAND()",
@@ -4824,11 +5244,24 @@ func TestCalcWithDefinedName(t *testing.T) {
 				Name: names[idx], RefersTo: "'Sheet 1'!" + cell,
 			}))
 		}
-		assert.NoError(t, f.SetCellFormula("Sheet 1", "B1", "=val1-val2-val3-val4"))
+		assert.NoError(t, f.SetCellFormula("Sheet 1", "B1", "val1-val2-val3-val4"))
 		result, err := f.CalcCellValue("Sheet 1", "B1")
 		assert.NoError(t, err)
 		assert.Equal(t, "45", result)
 	})
+}
+
+func TestCalcAND(t *testing.T) {
+	argsList := list.New()
+	argsList.PushBack(formulaArg{Type: ArgUnknown})
+	fn := formulaFuncs{}
+	assert.Equal(t, newBoolFormulaArg(true), fn.AND(argsList))
+	argsList = list.New()
+	argsList.PushBack(formulaArg{
+		Type:   ArgMatrix,
+		Matrix: [][]formulaArg{{{Type: ArgUnknown}}},
+	})
+	assert.Equal(t, newBoolFormulaArg(true), fn.AND(argsList))
 }
 
 func TestCalcISBLANK(t *testing.T) {
@@ -4839,17 +5272,6 @@ func TestCalcISBLANK(t *testing.T) {
 	fn := formulaFuncs{}
 	result := fn.ISBLANK(argsList)
 	assert.Equal(t, "TRUE", result.Value())
-	assert.Empty(t, result.Error)
-}
-
-func TestCalcAND(t *testing.T) {
-	argsList := list.New()
-	argsList.PushBack(formulaArg{
-		Type: ArgUnknown,
-	})
-	fn := formulaFuncs{}
-	result := fn.AND(argsList)
-	assert.Equal(t, result.String, "")
 	assert.Empty(t, result.Error)
 }
 
@@ -4871,6 +5293,9 @@ func TestCalcDet(t *testing.T) {
 		{3, 4, 5, 6},
 		{4, 5, 6, 7},
 	}), float64(0))
+	assert.Equal(t, 5.0, det([][]float64{{5}}))
+	assert.Equal(t, -3.0, det([][]float64{{-3}}))
+	assert.Equal(t, -3.0, det([][]float64{{1, 4}, {2, 5}}))
 }
 
 func TestCalcToBool(t *testing.T) {
@@ -4965,6 +5390,16 @@ func TestCalcANCHORARRAY(t *testing.T) {
 	formulaArg = fn.ANCHORARRAY(argsList)
 	assert.Equal(t, ArgError, formulaArg.Type)
 	assert.Equal(t, "sheet SheetN does not exist", formulaArg.Value())
+
+	t.Run("with_circular_references", func(t *testing.T) {
+		f := NewFile()
+		formulaType, ref1, ref2 := STCellFormulaTypeArray, "A1:A1", "B1:B1"
+		assert.NoError(t, f.SetCellFormula("Sheet1", "A1", "_xlfn.ANCHORARRAY($B$1)", FormulaOpts{Ref: &ref1, Type: &formulaType}))
+		assert.NoError(t, f.SetCellFormula("Sheet1", "B1", "_xlfn.ANCHORARRAY($A$1)", FormulaOpts{Ref: &ref2, Type: &formulaType}))
+		result, err := f.CalcCellValue("Sheet1", "A1")
+		assert.NoError(t, err)
+		assert.Empty(t, result)
+	})
 }
 
 func TestCalcArrayFormula(t *testing.T) {
@@ -5036,7 +5471,7 @@ func TestCalcTRANSPOSE(t *testing.T) {
 		{"b", "e"},
 		{"c", "f"},
 	}
-	formula := "=TRANSPOSE(A1:A3)"
+	formula := "TRANSPOSE(A1:A3)"
 	f := prepareCalcData(cellData)
 	formulaType, ref := STCellFormulaTypeArray, "D1:F2"
 	assert.NoError(t, f.SetCellFormula("Sheet1", "D1", formula,
@@ -5091,6 +5526,8 @@ func TestCalcBoolean(t *testing.T) {
 	cellData := [][]interface{}{{0.5, "TRUE", -0.5, "FALSE", true}}
 	f := prepareCalcData(cellData)
 	formulaList := map[string]string{
+		"ISNUMBER(E1)":     "FALSE",
+		"ISNUMBER(E1:E1)":  "FALSE",
 		"AVERAGEA(A1:C1)":  "0.333333333333333",
 		"MAX(0.5,B1)":      "0.5",
 		"MAX(A1:B1)":       "0.5",
@@ -5657,16 +6094,39 @@ func TestCalcMAXMINIFS(t *testing.T) {
 		assert.NoError(t, f.SetSheetRow("Sheet1", cell, &row))
 	}
 	formulaList := map[string]string{
-		"MAX(B1:B2)":                 "0",
-		"MAXIFS(B1:B2,A1:A2,\">0\")": "0",
-		"MIN(B3:B4)":                 "0",
-		"MINIFS(B3:B4,A3:A4,\"<0\")": "0",
+		"MAX(B1:B2)":                       "0",
+		"_xlfn.MAXIFS(B1:B2,A1:A2,\">0\")": "0",
+		"_xlfn.MAXIFS(A1:A4,A1:A4,\"<0\")": "0",
+		"MIN(B3:B4)":                       "0",
+		"_xlfn.MINIFS(B3:B4,A3:A4,\"<0\")": "0",
 	}
 	for formula, expected := range formulaList {
 		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
 		result, err := f.CalcCellValue("Sheet1", "C1")
 		assert.NoError(t, err, formula)
 		assert.Equal(t, expected, result, formula)
+	}
+	calcError := map[string][]string{
+		"_xlfn.MAXIFS(1,A1:A4,\">0\")":                               {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A2,A1:A4,\">0\")":                           {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A2,A1:B2,\"<0\")":                           {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A4,A1:A4,\">0\",1,\">0\")":                  {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A4,A1:A4,\">0\",A1:A2,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:B2,A1:B2,\"<0\",A1:A2,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A4,A1:A4,\">0\",A1:A4,\">0\",A1:A2,\">0\")": {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(1,A1:A4,\">0\")":                               {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A2,A1:A4,\">0\")":                           {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A2,A1:B2,\"<0\")":                           {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A4,A1:A4,\">0\",1,\">0\")":                  {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A4,A1:A4,\">0\",A1:A2,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:B2,A1:B2,\"<0\",A1:A2,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A4,A1:A4,\">0\",A1:A4,\">0\",A1:A2,\">0\")": {"#VALUE!", "#VALUE!"},
+	}
+	for formula, expected := range calcError {
+		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
+		result, err := f.CalcCellValue("Sheet1", "C1")
+		assert.Equal(t, expected[0], result, formula)
+		assert.EqualError(t, err, expected[1], formula)
 	}
 }
 
@@ -5730,18 +6190,75 @@ func TestCalcSUMIFSAndAVERAGEIFS(t *testing.T) {
 		assert.Equal(t, expected, result, formula)
 	}
 	calcError := map[string][]string{
-		"AVERAGEIFS()":                                  {"#VALUE!", "AVERAGEIFS requires at least 3 arguments"},
-		"AVERAGEIFS(H1,\"\")":                           {"#VALUE!", "AVERAGEIFS requires at least 3 arguments"},
-		"AVERAGEIFS(H1,\"\",TRUE,1)":                    {"#N/A", "#N/A"},
-		"AVERAGEIFS(H1,\"\",TRUE)":                      {"#DIV/0!", "AVERAGEIF divide by zero"},
-		"AVERAGEIFS(D2:D13,A2:A13,1,A2:A13,2)":          {"#DIV/0!", "AVERAGEIF divide by zero"},
-		"SUMIFS()":                                      {"#VALUE!", "SUMIFS requires at least 3 arguments"},
-		"SUMIFS(D2:D13,A2:A13,1,B2:B13)":                {"#N/A", "#N/A"},
-		"SUMIFS(D20:D23,A2:A13,\">2\",C2:C13,\"Jeff\")": {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS()":                                                {"#VALUE!", "AVERAGEIFS requires at least 3 arguments"},
+		"AVERAGEIFS(H1,\"\")":                                         {"#VALUE!", "AVERAGEIFS requires at least 3 arguments"},
+		"AVERAGEIFS(H1,\"\",TRUE,1)":                                  {"#N/A", "#N/A"},
+		"AVERAGEIFS(H1,\"\",TRUE)":                                    {"#DIV/0!", "AVERAGEIF divide by zero"},
+		"AVERAGEIFS(D2:D13,A2:A13,1,A2:A13,2)":                        {"#DIV/0!", "AVERAGEIF divide by zero"},
+		"AVERAGEIFS(1,A2:A13,\">0\")":                                 {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(D2:D3,A2:A13,\">2\")":                             {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(D2:D13,A2:B13,\"North\")":                         {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(D2:D13,A2:A13,\">0\",1,\">0\")":                   {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(D2:D13,A2:A13,\">0\",A2:A3,\">0\")":               {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(D2:D13,A2:B13,\"North\",A2:A13,\">0\")":           {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(D2:D13,A2:A13,\">0\",A2:A13,\">0\",A2:A3,\">0\")": {"#VALUE!", "#VALUE!"},
+		"SUMIFS()":                       {"#VALUE!", "SUMIFS requires at least 3 arguments"},
+		"SUMIFS(D2:D13,A2:A13,1,B2:B13)": {"#N/A", "#N/A"},
+		"SUMIFS(D20:D23,A2:A13,\">2\",C2:C13,\"Jeff\")":           {"#VALUE!", "#VALUE!"},
+		"SUMIFS(1,A2:A13,\">0\")":                                 {"#VALUE!", "#VALUE!"},
+		"SUMIFS(D2:D13,A2:B13,\"North\")":                         {"#VALUE!", "#VALUE!"},
+		"SUMIFS(D2:D13,A2:A13,\">0\",1,\">0\")":                   {"#VALUE!", "#VALUE!"},
+		"SUMIFS(D2:D13,A2:A13,\">0\",A2:A3,\">0\")":               {"#VALUE!", "#VALUE!"},
+		"SUMIFS(D2:D13,A2:B13,\"North\",A2:A13,\">0\")":           {"#VALUE!", "#VALUE!"},
+		"SUMIFS(D2:D13,A2:A13,\">0\",A2:A13,\">0\",A2:A3,\">0\")": {"#VALUE!", "#VALUE!"},
 	}
 	for formula, expected := range calcError {
 		assert.NoError(t, f.SetCellFormula("Sheet1", "E1", formula))
 		result, err := f.CalcCellValue("Sheet1", "E1")
+		assert.Equal(t, expected[0], result, formula)
+		assert.EqualError(t, err, expected[1], formula)
+	}
+}
+
+func TestCalcIFS(t *testing.T) {
+	cellData := [][]interface{}{
+		{1, 2, 1, 1, 1, 0},
+		{3, 4, 0, 1, 1, 1},
+	}
+	f := prepareCalcData(cellData)
+	formulaList := map[string]string{
+		"AVERAGEIFS(A1:B2,C1:D2,1,E1:F2,1)":   "2.5",
+		"COUNTIFS(C1:D2,1,E1:F2,1)":           "2",
+		"_xlfn.MAXIFS(A1:B2,C1:D2,1,E1:F2,1)": "4",
+		"_xlfn.MINIFS(A1:B2,C1:D2,1,E1:F2,1)": "1",
+		"SUMIFS(A1:B2,C1:D2,1,E1:F2,1)":       "5",
+	}
+	for formula, expected := range formulaList {
+		assert.NoError(t, f.SetCellFormula("Sheet1", "G1", formula))
+		result, err := f.CalcCellValue("Sheet1", "G1")
+		assert.NoError(t, err, formula)
+		assert.Equal(t, expected, result, formula)
+	}
+	calcError := map[string][]string{
+		"AVERAGEIFS(A1:A1,A1:B1,\">0\")":                {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(A1:B1,A1:B1,\">0\",A1:A1,\">0\")":   {"#VALUE!", "#VALUE!"},
+		"AVERAGEIFS(A1:A2,A1:A2,\">0\",A1:A1,\">0\")":   {"#VALUE!", "#VALUE!"},
+		"COUNTIFS(A1:B1,\">0\",A1:A1,\">0\")":           {"#VALUE!", "#VALUE!"},
+		"COUNTIFS(A1:A2,\">0\",A1:A1,\">0\")":           {"#VALUE!", "#VALUE!"},
+		"COUNTIFS(A1:B2,\">0\",A1:B1,\">0\")":           {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A1,A1:B1,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:B1,A1:B1,\">0\",A1:A1,\">0\")": {"#VALUE!", "#VALUE!"},
+		"_xlfn.MAXIFS(A1:A2,A1:A2,\">0\",A1:A1,\">0\")": {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A1,A1:B1,\">0\")":              {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:B1,A1:B1,\">0\",A1:A1,\">0\")": {"#VALUE!", "#VALUE!"},
+		"_xlfn.MINIFS(A1:A2,A1:A2,\">0\",A1:A1,\">0\")": {"#VALUE!", "#VALUE!"},
+		"SUMIFS(A1:A1,A1:B1,\">0\")":                    {"#VALUE!", "#VALUE!"},
+		"SUMIFS(A1:B1,A1:B1,\">0\",A1:A1,\">0\")":       {"#VALUE!", "#VALUE!"},
+		"SUMIFS(A1:A2,A1:A2,\">0\",A1:A1,\">0\")":       {"#VALUE!", "#VALUE!"},
+	}
+	for formula, expected := range calcError {
+		assert.NoError(t, f.SetCellFormula("Sheet1", "G1", formula))
+		result, err := f.CalcCellValue("Sheet1", "G1")
 		assert.Equal(t, expected[0], result, formula)
 		assert.EqualError(t, err, expected[1], formula)
 	}
@@ -6616,26 +7133,26 @@ func TestFormulaRawCellValueOption(t *testing.T) {
 		raw      bool
 		expected string
 	}{
-		{"=VALUE(\"1.0E-07\")", false, "0.00"},
-		{"=VALUE(\"1.0E-07\")", true, "0.0000001"},
-		{"=\"text\"", false, "$text"},
-		{"=\"text\"", true, "text"},
-		{"=\"10e3\"", false, "$10e3"},
-		{"=\"10e3\"", true, "10e3"},
-		{"=\"10\" & \"e3\"", false, "$10e3"},
-		{"=\"10\" & \"e3\"", true, "10e3"},
-		{"=10e3", false, "10000.00"},
-		{"=10e3", true, "10000"},
-		{"=\"1111111111111111\"", false, "$1111111111111111"},
-		{"=\"1111111111111111\"", true, "1111111111111111"},
-		{"=1111111111111111", false, "1111111111111110.00"},
-		{"=1111111111111111", true, "1.11111111111111E+15"},
-		{"=1444.00000000003", false, "1444.00"},
-		{"=1444.00000000003", true, "1444.00000000003"},
-		{"=1444.000000000003", false, "1444.00"},
-		{"=1444.000000000003", true, "1444"},
-		{"=ROUND(1444.00000000000003,2)", false, "1444.00"},
-		{"=ROUND(1444.00000000000003,2)", true, "1444"},
+		{"VALUE(\"1.0E-07\")", false, "0.00"},
+		{"VALUE(\"1.0E-07\")", true, "0.0000001"},
+		{"\"text\"", false, "$text"},
+		{"\"text\"", true, "text"},
+		{"\"10e3\"", false, "$10e3"},
+		{"\"10e3\"", true, "10e3"},
+		{"\"10\" & \"e3\"", false, "$10e3"},
+		{"\"10\" & \"e3\"", true, "10e3"},
+		{"10e3", false, "10000.00"},
+		{"10e3", true, "10000"},
+		{"\"1111111111111111\"", false, "$1111111111111111"},
+		{"\"1111111111111111\"", true, "1111111111111111"},
+		{"1111111111111111", false, "1111111111111110.00"},
+		{"1111111111111111", true, "1.11111111111111E+15"},
+		{"1444.00000000003", false, "1444.00"},
+		{"1444.00000000003", true, "1444.00000000003"},
+		{"1444.000000000003", false, "1444.00"},
+		{"1444.000000000003", true, "1444"},
+		{"ROUND(1444.00000000000003,2)", false, "1444.00"},
+		{"ROUND(1444.00000000000003,2)", true, "1444"},
 	}
 	exp := "0.00;0.00;;$@"
 	styleID, err := f.NewStyle(&Style{CustomNumFmt: &exp})
@@ -6647,17 +7164,6 @@ func TestFormulaRawCellValueOption(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, test.expected, val)
 	}
-}
-
-func TestFormulaArgToToken(t *testing.T) {
-	assert.Equal(t,
-		efp.Token{
-			TType:    efp.TokenTypeOperand,
-			TSubType: efp.TokenSubTypeLogical,
-			TValue:   "TRUE",
-		},
-		formulaArgToToken(newBoolFormulaArg(true)),
-	)
 }
 
 func TestPrepareTrendGrowth(t *testing.T) {
@@ -6734,6 +7240,20 @@ func TestCalcCellResolver(t *testing.T) {
 	f.Pkg.Store(defaultXMLPathSharedStrings, MacintoshCyrillicCharset)
 	_, err := f.CalcCellValue("Sheet1", "F1")
 	assert.EqualError(t, err, "XML syntax error on line 1: invalid UTF-8")
+	// Test calculates formula that reference a cell with a nested range reference
+	t.Run("with_nested_range_references", func(t *testing.T) {
+		f := NewFile()
+		assert.NoError(t, f.SetCellValue("Sheet1", "A1", 1))
+		assert.NoError(t, f.SetCellValue("Sheet1", "B1", 1))
+		assert.NoError(t, f.SetCellFormula("Sheet1", "A2", "A1:B1"))
+		assert.NoError(t, f.SetCellFormula("Sheet1", "B2", "A1:B1"))
+		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", "XLOOKUP(A2:B2,A2:B2,A2:B2)"))
+		_, err := f.CalcCellValue("Sheet1", "C1")
+		assert.NoError(t, err)
+		cached, ok := f.formulaArgCache.Load("Sheet1!A2")
+		assert.True(t, ok)
+		assert.NotEqual(t, ArgMatrix, cached.(formulaArg).Type, "nested range reference cached as matrix")
+	})
 }
 
 func TestEvalInfixExp(t *testing.T) {
@@ -6805,6 +7325,34 @@ func TestCalcCellValueCache(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "120", newResult5)
 		assert.NotEqual(t, result5, newResult5, "A5 should be updated")
+	})
+	t.Run("for_calc_call_raw_value_with_cache", func(t *testing.T) {
+		f := NewFile()
+		assert.NoError(t, f.SetCellFormula("Sheet1", "A1", "DATE(2020,10,21)"))
+		exp := "dd/mm/yyyy"
+		style, err := f.NewStyle(&Style{CustomNumFmt: &exp})
+		assert.NoError(t, err)
+		assert.NoError(t, f.SetCellStyle("Sheet1", "A1", "A1", style))
+
+		result1, err := f.CalcCellValue("Sheet1", "A1", Options{RawCellValue: false})
+		assert.NoError(t, err)
+		assert.Equal(t, "21/10/2020", result1)
+
+		result2, err := f.CalcCellValue("Sheet1", "A1")
+		assert.NoError(t, err)
+		assert.Equal(t, result1, result2, "cached result should be consistent")
+
+		result3, err := f.CalcCellValue("Sheet1", "A1", Options{RawCellValue: true})
+		assert.NoError(t, err)
+		assert.Equal(t, "44125", result3)
+
+		result4, err := f.CalcCellValue("Sheet1", "A1")
+		assert.NoError(t, err)
+		assert.Equal(t, result1, result4, "cached result should be consistent")
+
+		result5, err := f.CalcCellValue("Sheet1", "A1", Options{RawCellValue: true})
+		assert.NoError(t, err)
+		assert.Equal(t, result3, result5, "cached result should be consistent")
 	})
 	t.Run("for_clear_calculation_cache", func(t *testing.T) {
 		f := NewFile()
@@ -6912,15 +7460,15 @@ func TestCalcSORTBY(t *testing.T) {
 	}
 	f := prepareCalcData(cellData)
 	formulaList := map[string]string{
-		"TEXTJOIN(\",\", TRUE, SORTBY(A2:A8, C2:C8))":                         "David,Alice,Alice,Alice,Charlie,Bob,Bob",
-		"TEXTJOIN(\",\", TRUE, SORTBY(A2:A8, C2:C8, -1))":                     "Bob,Bob,Charlie,Alice,Alice,Alice,David",
-		"TEXTJOIN(\",\", TRUE, SORTBY(A2:A8, B2:B8, 1, C2:C8, -1))":           "Charlie,Alice,Alice,Alice,Bob,Bob,David",
-		"TEXTJOIN(\",\", TRUE, SORTBY(A2:A8, D2:D8, 1, B2:B8, 1, C2:C8, -1))": "Charlie,Alice,Bob,Alice,Bob,David,Alice",
-		"TEXTJOIN(\";\", TRUE, SORTBY(A2:C4, C2:C4))":                         "Alice;North;1200;Alice;North;1500;Bob;South;2000",
-		"TEXTJOIN(\",\", TRUE, SORTBY(C2:C8, A2:B8))":                         "1500,1200,1700,2000,2200,1800,1000",
-		"TEXTJOIN(\",\", TRUE, SORTBY(A2:A10, C2:C10))":                       "David,Alice,Alice,Alice,Charlie,Bob,Bob,Test",
-		"TEXTJOIN(\",\", TRUE, SORTBY(D2:D8, D2:D8))":                         "1,1,1,2,2,2,3",
-		"TEXTJOIN(\",\", TRUE, SORTBY(B2:B8, B2:B8))":                         "East,North,North,North,South,South,West",
+		"TEXTJOIN(\",\",TRUE,SORTBY(A2:A8,C2:C8))":                    "David,Alice,Alice,Alice,Charlie,Bob,Bob",
+		"TEXTJOIN(\",\",TRUE,SORTBY(A2:A8,C2:C8,-1))":                 "Bob,Bob,Charlie,Alice,Alice,Alice,David",
+		"TEXTJOIN(\",\",TRUE,SORTBY(A2:A8,B2:B8,1,C2:C8,-1))":         "Charlie,Alice,Alice,Alice,Bob,Bob,David",
+		"TEXTJOIN(\",\",TRUE,SORTBY(A2:A8,D2:D8,1,B2:B8,1,C2:C8,-1))": "Charlie,Alice,Bob,Alice,Bob,David,Alice",
+		"TEXTJOIN(\";\",TRUE,SORTBY(A2:C4,C2:C4))":                    "Alice;North;1200;Alice;North;1500;Bob;South;2000",
+		"TEXTJOIN(\",\",TRUE,SORTBY(C2:C8,A2:B8))":                    "1500,1200,1700,2000,2200,1800,1000",
+		"TEXTJOIN(\",\",TRUE,SORTBY(A2:A10,C2:C10))":                  "David,Alice,Alice,Alice,Charlie,Bob,Bob,Test",
+		"TEXTJOIN(\",\",TRUE,SORTBY(D2:D8,D2:D8))":                    "1,1,1,2,2,2,3",
+		"TEXTJOIN(\",\",TRUE,SORTBY(B2:B8,B2:B8))":                    "East,North,North,North,South,South,West",
 	}
 	for formula, expected := range formulaList {
 		assert.NoError(t, f.SetCellFormula("Sheet1", "E1", formula))
@@ -6930,12 +7478,12 @@ func TestCalcSORTBY(t *testing.T) {
 	}
 	calcError := map[string][]string{
 		"SORTBY(A2:A7)": {"#VALUE!", "SORTBY requires at least 2 arguments"},
-		"SORTBY(A2:A7, C2:C7, 1, D2:D7, 1, B2:B7, 1, E2:E7, 1)": {"#VALUE!", "SORTBY takes at most 7 arguments, received 9"},
-		"SORTBY(A2:A7, C2:C7, 1, D2:D7)":                        {"#VALUE!", "SORTBY requires 2, 3, 5, or 7 arguments, received 4"},
-		"SORTBY(A2:A7, C2:C7, 1, D2:D7, 1, B2:B7)":              {"#VALUE!", "SORTBY requires 2, 3, 5, or 7 arguments, received 6"},
-		"SORTBY(A2:A7, C2:C5)":                                  {"#VALUE!", "by_array dimensions (4 rows) do not match array dimensions (6 rows)"},
-		"SORTBY(A2:A7, C2:C7, 2)":                               {"#VALUE!", "sort_order must be 1 or -1, received 2"},
-		"SORTBY(A2:A7, C2:C7, 0)":                               {"#VALUE!", "sort_order must be 1 or -1, received 0"},
+		"SORTBY(A2:A7,C2:C7,1,D2:D7,1,B2:B7,1,E2:E7,1)": {"#VALUE!", "SORTBY takes at most 7 arguments, received 9"},
+		"SORTBY(A2:A7,C2:C7,1,D2:D7)":                   {"#VALUE!", "SORTBY requires 2, 3, 5, or 7 arguments, received 4"},
+		"SORTBY(A2:A7,C2:C7,1,D2:D7,1,B2:B7)":           {"#VALUE!", "SORTBY requires 2, 3, 5, or 7 arguments, received 6"},
+		"SORTBY(A2:A7,C2:C5)":                           {"#VALUE!", "by_array dimensions (4 rows) do not match array dimensions (6 rows)"},
+		"SORTBY(A2:A7,C2:C7,2)":                         {"#VALUE!", "sort_order must be 1 or -1, received 2"},
+		"SORTBY(A2:A7,C2:C7,0)":                         {"#VALUE!", "sort_order must be 1 or -1, received 0"},
 	}
 	for formula, expected := range calcError {
 		assert.NoError(t, f.SetCellFormula("Sheet1", "F1", formula))
@@ -6979,7 +7527,7 @@ func TestCalcSORTBY(t *testing.T) {
 		{"Name", "Score"},
 		{"Alice", 100},
 	})
-	assert.NoError(t, f.SetCellFormula("Sheet1", "C1", "=SORTBY(A2:A2,{})"))
+	assert.NoError(t, f.SetCellFormula("Sheet1", "C1", "SORTBY(A2:A2,{})"))
 	result, err = f.CalcCellValue("Sheet1", "C1")
 	assert.Error(t, err)
 	assert.Equal(t, formulaErrorVALUE, result)
@@ -6988,7 +7536,7 @@ func TestCalcSORTBY(t *testing.T) {
 		{"Name", "Score"},
 		{"Alice", 100},
 	})
-	assert.NoError(t, f.SetCellFormula("Sheet1", "C1", "=SORTBY({},B2:B2)"))
+	assert.NoError(t, f.SetCellFormula("Sheet1", "C1", "SORTBY({},B2:B2)"))
 	result, err = f.CalcCellValue("Sheet1", "C1")
 	assert.Error(t, err)
 	assert.Equal(t, formulaErrorVALUE, result)
@@ -6998,11 +7546,11 @@ func TestCalcSORTBY(t *testing.T) {
 		{4, 5, 6},
 		{7, 8, 9},
 	})
-	assert.NoError(t, f.SetCellFormula("Sheet1", "D2", "=SORTBY(NA(),B1:B2)"))
+	assert.NoError(t, f.SetCellFormula("Sheet1", "D2", "SORTBY(NA(),B1:B2)"))
 	result, err = f.CalcCellValue("Sheet1", "D2")
 	assert.Equal(t, formulaErrorNA, result)
 	assert.Equal(t, formulaErrorNA, err.Error())
-	assert.NoError(t, f.SetCellFormula("Sheet1", "D4", "=SORTBY(A1:A2,NA())"))
+	assert.NoError(t, f.SetCellFormula("Sheet1", "D4", "SORTBY(A1:A2,NA())"))
 	_, err = f.CalcCellValue("Sheet1", "D4")
 	assert.Equal(t, formulaErrorNA, result)
 	assert.Equal(t, formulaErrorNA, err.Error())
@@ -7081,4 +7629,105 @@ func TestCalcImplicitIntersect(t *testing.T) {
 	assert.Equal(t, ArgMatrix, fn.implicitIntersect(
 		newMatrixFormulaArg([][]formulaArg{{newNumberFormulaArg(1)}})).Type,
 	)
+}
+
+func TestCalc3DRef(t *testing.T) {
+	prepareCalcData := func() *File {
+		f := NewFile()
+		_, err := f.NewSheet("Sheet 2")
+		assert.NoError(t, err)
+		_, err = f.NewSheet("Sheet3")
+		assert.NoError(t, err)
+		_, err = f.NewSheet("Sheet4")
+		assert.NoError(t, err)
+		for i, sheet := range []string{"Sheet1", "Sheet 2", "Sheet3", "Sheet4"} {
+			base := int64(i + 1)
+			assert.NoError(t, f.SetCellValue(sheet, "A1", base*10))
+			assert.NoError(t, f.SetCellValue(sheet, "A2", base))
+			assert.NoError(t, f.SetCellValue(sheet, "B1", base*100))
+		}
+		return f
+	}
+	formulaList := map[string]string{
+		"SUM(Sheet1:Sheet4!A1)":     "100",
+		"SUM(Sheet1:Sheet4!$A$1)":   "100",
+		"SUM(Sheet1:Sheet3!A1)":     "60",
+		"SUM('Sheet 2:Sheet4'!A1)":  "90",
+		"SUM(Sheet1:Sheet1!A1)":     "10",
+		"SUM(Sheet1:Sheet4!A1:A2)":  "110",
+		"SUM(Sheet1:Sheet4!A1:B1)":  "1100",
+		"AVERAGE(Sheet1:Sheet4!A1)": "25",
+		"MIN(Sheet1:Sheet4!A1)":     "10",
+		"MAX(Sheet1:Sheet4!A1)":     "40",
+		"COUNT(Sheet1:Sheet4!A1)":   "4",
+		"COUNTA(Sheet1:Sheet4!A1)":  "4",
+		"PRODUCT(Sheet1:Sheet4!A1)": "240000",
+		"SUM(Sheet4:Sheet1!A1)":     "100",
+	}
+	for formula, expected := range formulaList {
+		f := prepareCalcData()
+		defer func() {
+			assert.NoError(t, f.Close())
+		}()
+		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
+		result, err := f.CalcCellValue("Sheet1", "C1")
+		assert.NoError(t, err)
+		assert.Equal(t, expected, result, formula)
+	}
+	calcError := map[string][]string{
+		"SUM(Sheet1:SheetN!A1)": {"#REF!", "sheet SheetN does not exist"},
+		"SUM(SheetN:Sheet3!A1)": {"#REF!", "sheet SheetN does not exist"},
+		"SUM(Sheet1:Sheet3!A)":  {"#NAME?", newCoordinatesToCellNameError(1, -1).Error()},
+	}
+	for formula, expected := range calcError {
+		f := prepareCalcData()
+		defer func() {
+			assert.NoError(t, f.Close())
+		}()
+		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
+		result, err := f.CalcCellValue("Sheet1", "C1")
+		assert.EqualError(t, err, expected[1], formula)
+		assert.Equal(t, expected[0], result, formula)
+	}
+	assert.Empty(t, split3DReference("Sheet1:Sheet2:Sheet3!A1"))
+	assert.Empty(t, split3DReference(":Sheet1!A1"))
+	assert.Empty(t, split3DReference("!A1"))
+}
+
+func TestCalcINDIRECTSheetRef(t *testing.T) {
+	f := NewFile()
+	defer func() {
+		assert.NoError(t, f.Close())
+	}()
+	for sheet, value := range map[string]interface{}{
+		"Test": 1, "Test Sheet": "plain text", "Test!Sheet": 2,
+	} {
+		_, err := f.NewSheet(sheet)
+		assert.NoError(t, err)
+		assert.NoError(t, f.SetCellValue(sheet, "A1", value))
+	}
+	formulaList := map[string]string{
+		"COUNT(INDIRECT(\"Test!$A$1\"))":          "1",
+		"INDIRECT(\"'Test Sheet'!A1\")":           "plain text",
+		"INDIRECT(\"'Test!Sheet'!A1\")":           "2",
+		"INDIRECT(\"test!A1\")":                   "1",
+		"INDIRECT(\"Test!R1C1\",FALSE)":           "1",
+		"SUM(INDIRECT(\"Test!A1:A1\"))":           "1",
+		"SUM(INDIRECT(\"Test!R1C1:R1C1\",FALSE))": "1",
+	}
+	for formula, expected := range formulaList {
+		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
+		result, err := f.CalcCellValue("Sheet1", "C1")
+		assert.NoError(t, err, formula)
+		assert.Equal(t, expected, result, formula)
+	}
+	for _, formula := range []string{
+		"INDIRECT(\"Test Sheet!A1\")",
+		"INDIRECT(\"Test!Sheet!A1\")",
+	} {
+		assert.NoError(t, f.SetCellFormula("Sheet1", "C1", formula))
+		result, err := f.CalcCellValue("Sheet1", "C1")
+		assert.EqualError(t, err, "#REF!", formula)
+		assert.Equal(t, "#REF!", result, formula)
+	}
 }
